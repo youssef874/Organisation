@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Interface for providing account data from the local database.
  */
-internal interface AccountProvider {
+interface AccountProvider {
 
     /**
      * Adds a single account with its details (emails, phone numbers) to the database.

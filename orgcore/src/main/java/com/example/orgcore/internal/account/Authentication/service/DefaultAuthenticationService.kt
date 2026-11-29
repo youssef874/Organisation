@@ -92,7 +92,7 @@ internal class DefaultAuthenticationService(
                 )
                 is RequestResult.CacheFailure -> Result.Error(
                     error = AuthenticationError(
-                        errorCode = AuthenticationErrorType.INTERNAL_SERVER_ERROR,
+                        errorCode = AuthenticationErrorType.UNKNOWN_ERROR,
                         message = "Failed to cache authentication data"
                     )
                 )

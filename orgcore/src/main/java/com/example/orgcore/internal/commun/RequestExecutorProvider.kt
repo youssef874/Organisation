@@ -24,7 +24,7 @@ import com.example.orgdatabase.public.model.DBAttendance
 
 internal object RequestExecutorProvider {
 
-    private fun getLoginRequestExecutorProvider(
+    fun getLoginRequestExecutorProvider(
         networkMonitor: NetworkMonitor,
         authenticationProvider: AuthenticationProvider
     ): RequestExecutor<Account, LoginRequestConstrains> {

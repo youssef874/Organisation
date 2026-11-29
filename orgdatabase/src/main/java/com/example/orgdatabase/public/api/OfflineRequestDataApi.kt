@@ -2,13 +2,20 @@ package com.example.orgdatabase.public.api
 
 import android.content.Context
 import com.example.orgdatabase.internal.DataProvider
+import com.example.orgdatabase.internal.provider.OfflineRequestProvider
 import com.example.orgdatabase.public.model.DBOfflineRequest
 import com.example.orgdatabase.public.model.OfflineRequestType
 
 /**
  * API to manage offline request queue operations.
  */
-class OfflineRequestDataApi(private val context: Context) {
+class OfflineRequestDataApi(
+    private val context: Context,
+    private val offlineRequestProvider: OfflineRequestProvider? = null
+) {
+
+    private val provider: OfflineRequestProvider
+        get() = offlineRequestProvider ?: DataProvider.getOfflineRequestProvider(context)
 
     /**
      * Adds a single offline request to the queue.
@@ -17,7 +24,7 @@ class OfflineRequestDataApi(private val context: Context) {
      * @return `true` if added successfully, `false` otherwise.
      */
     suspend fun addRequest(request: DBOfflineRequest): Boolean =
-        DataProvider.getOfflineRequestProvider(context).addRequest(request)
+        provider.addRequest(request)
 
     /**
      * Adds a list of offline requests to the queue in a batch.
@@ -26,7 +33,7 @@ class OfflineRequestDataApi(private val context: Context) {
      * @return `true` if all requests were added successfully, `false` otherwise.
      */
     suspend fun addRequests(requests: List<DBOfflineRequest>): Boolean =
-        DataProvider.getOfflineRequestProvider(context).addRequests(requests)
+        provider.addRequests(requests)
 
     /**
      * Retrieves the next batch of offline requests to sync, sorted by priority (descending)
@@ -36,7 +43,7 @@ class OfflineRequestDataApi(private val context: Context) {
      * @return A list of [DBOfflineRequest] items.
      */
     suspend fun getNextBatchToSync(limit: Int): List<DBOfflineRequest> =
-        DataProvider.getOfflineRequestProvider(context).getNextBatchToSync(limit)
+        provider.getNextBatchToSync(limit)
 
     /**
      * Retrieves the next batch of offline requests to sync filtered by request type,
@@ -47,7 +54,7 @@ class OfflineRequestDataApi(private val context: Context) {
      * @return A list of [DBOfflineRequest] items.
      */
     suspend fun getNextBatchToSyncByType(@OfflineRequestType requestType: String, limit: Int): List<DBOfflineRequest> =
-        DataProvider.getOfflineRequestProvider(context).getNextBatchToSyncByType(requestType, limit)
+        provider.getNextBatchToSyncByType(requestType, limit)
 
     /**
      * Retrieves a specific offline request by its unique UUID.
@@ -56,7 +63,7 @@ class OfflineRequestDataApi(private val context: Context) {
      * @return The [DBOfflineRequest] if found, or `null` otherwise.
      */
     suspend fun getByRequestUuid(requestUuid: String): DBOfflineRequest? =
-        DataProvider.getOfflineRequestProvider(context).getByRequestUuid(requestUuid)
+        provider.getByRequestUuid(requestUuid)
 
     /**
      * Deletes a specific offline request by its unique UUID.
@@ -65,7 +72,7 @@ class OfflineRequestDataApi(private val context: Context) {
      * @return `true` if the request was found and deleted, `false` otherwise.
      */
     suspend fun deleteByRequestUuid(requestUuid: String): Boolean =
-        DataProvider.getOfflineRequestProvider(context).deleteByRequestUuid(requestUuid)
+        provider.deleteByRequestUuid(requestUuid)
 
     /**
      * Retrieves the total count of pending offline requests in the queue.
@@ -73,7 +80,7 @@ class OfflineRequestDataApi(private val context: Context) {
      * @return The total count.
      */
     suspend fun getCount(): Int =
-        DataProvider.getOfflineRequestProvider(context).getCount()
+        provider.getCount()
 
     /**
      * Deletes all offline requests from the queue.
@@ -81,5 +88,5 @@ class OfflineRequestDataApi(private val context: Context) {
      * @return `true` if successful, `false` otherwise.
      */
     suspend fun deleteAll(): Boolean =
-        DataProvider.getOfflineRequestProvider(context).deleteAll()
+        provider.deleteAll()
 }

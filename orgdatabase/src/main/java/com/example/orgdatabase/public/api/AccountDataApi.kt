@@ -3,6 +3,7 @@ package com.example.orgdatabase.public.api
 import android.content.Context
 import androidx.paging.PagingSource
 import com.example.orgdatabase.internal.DataProvider
+import com.example.orgdatabase.internal.provider.AccountProvider
 import com.example.orgdatabase.public.model.AttendanceStatusType
 import com.example.orgdatabase.public.model.DBAccount
 import com.example.orgdatabase.public.model.DBAttendance
@@ -12,8 +13,13 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Api to retrieve all cashed data related to Account
  */
-class AccountDataApi(private val context: Context) {
+class AccountDataApi(
+    private val context: Context,
+    private val accountProvider: AccountProvider? = null
+) {
 
+    private val provider: AccountProvider
+        get() = accountProvider ?: DataProvider.getAccountProvider(context)
 
     /**
      * Add new account to database
@@ -21,9 +27,7 @@ class AccountDataApi(private val context: Context) {
      * @return true if the account added successfully otherwise return false
      */
     suspend fun addAccountWithDetails(dbAccount: DBAccount): Boolean =
-        DataProvider.getAccountProvider(context).addAccountWithDetails(
-            dbAccount
-        )
+        provider.addAccountWithDetails(dbAccount)
 
     /**
      * Add List of account to database
@@ -31,7 +35,7 @@ class AccountDataApi(private val context: Context) {
      * @return true if the account list added successfully otherwise return false
      */
     suspend fun addAccountsWithDetails(dbAccounts: List<DBAccount>): Boolean =
-        DataProvider.getAccountProvider(context).addAccountsWitDetails(dbAccounts)
+        provider.addAccountsWitDetails(dbAccounts)
 
     /**
      * Delete account from database
@@ -40,7 +44,7 @@ class AccountDataApi(private val context: Context) {
      * @return true if the remove is success otherwise return false
      */
     suspend fun deleteAccountWithDetails(accountId: Long): Boolean =
-        DataProvider.getAccountProvider(context).deleteAccountWithDetails(accountId)
+        provider.deleteAccountWithDetails(accountId)
 
     /**
      * update the account with the new data
@@ -48,7 +52,7 @@ class AccountDataApi(private val context: Context) {
      * @return true if the update was successful
      */
     suspend fun updateAccount(account: DBAccount): Boolean =
-        DataProvider.getAccountProvider(context).updateAccount(account)
+        provider.updateAccount(account)
 
     /**
      * Update the account emails
@@ -57,7 +61,7 @@ class AccountDataApi(private val context: Context) {
      * @return true if the update was success otherwise return false
      */
     suspend fun updateEmails(accountId: Long, emails: List<String>): Boolean =
-        DataProvider.getAccountProvider(context).updateEmails(accountId, emails)
+        provider.updateEmails(accountId, emails)
 
     /**
      * Update the account phone numbers
@@ -66,7 +70,7 @@ class AccountDataApi(private val context: Context) {
      * @return true if the update was success otherwise return false
      */
     suspend fun updatePhoneNumbers(accountId: Long, phoneNumbers: List<String>): Boolean =
-        DataProvider.getAccountProvider(context).updatePhoneNumbers(accountId, phoneNumbers)
+        provider.updatePhoneNumbers(accountId, phoneNumbers)
 
     /**
      * Update the account attendance records
@@ -75,7 +79,7 @@ class AccountDataApi(private val context: Context) {
      * @return true if the update was success otherwise return false
      */
     suspend fun updateAttendances(accountId: Long, attendances: List<DBAttendance>): Boolean =
-        DataProvider.getAccountProvider(context).updateAttendances(accountId, attendances)
+        provider.updateAttendances(accountId, attendances)
 
     /**
      * Adds a single attendance record.
@@ -84,7 +88,7 @@ class AccountDataApi(private val context: Context) {
      * @return `true` if added successfully, `false` otherwise.
      */
     suspend fun addAttendance(attendance: DBAttendance): Boolean =
-        DataProvider.getAccountProvider(context).addAttendance(attendance)
+        provider.addAttendance(attendance)
 
     /**
      * Adds a list of attendance records in a batch.
@@ -93,7 +97,7 @@ class AccountDataApi(private val context: Context) {
      * @return `true` if all records were added successfully, `false` otherwise.
      */
     suspend fun addAttendances(attendances: List<DBAttendance>): Boolean =
-        DataProvider.getAccountProvider(context).addAttendances(attendances)
+        provider.addAttendances(attendances)
 
     /**
      * Update the attendance status for a specific account on a given date.
@@ -105,7 +109,7 @@ class AccountDataApi(private val context: Context) {
      * @return `true` if the update was successful, `false` otherwise.
      */
     suspend fun updateAttendanceStatus(accountId: Long, date: Long, @AttendanceStatusType status: String, requestedStatus: String? = null): Boolean =
-        DataProvider.getAccountProvider(context).updateAttendanceStatus(accountId, date, status, requestedStatus)
+        provider.updateAttendanceStatus(accountId, date, status, requestedStatus)
 
     /**
      * Retrieves all attendance records for a specific account.
@@ -114,7 +118,7 @@ class AccountDataApi(private val context: Context) {
      * @return A list of [DBAttendance] records.
      */
     suspend fun getAttendancesByAccountId(accountId: Long): List<DBAttendance> =
-        DataProvider.getAccountProvider(context).getAttendancesByAccountId(accountId)
+        provider.getAttendancesByAccountId(accountId)
 
     /**
      * Observes attendance records for a specific account.
@@ -123,7 +127,7 @@ class AccountDataApi(private val context: Context) {
      * @return A [Flow] emitting a list of [DBAttendance] records whenever changes occur.
      */
     fun observeAttendancesByAccountId(accountId: Long): Flow<List<DBAttendance>> =
-        DataProvider.getAccountProvider(context).observeAttendancesByAccountId(accountId)
+        provider.observeAttendancesByAccountId(accountId)
 
     /**
      * Retrieves the attendance record for a specific account on a given date.
@@ -133,7 +137,7 @@ class AccountDataApi(private val context: Context) {
      * @return The [DBAttendance] record if found, or `null` otherwise.
      */
     suspend fun getAttendanceByDate(accountId: Long, date: Long): DBAttendance? =
-        DataProvider.getAccountProvider(context).getAttendanceByDate(accountId, date)
+        provider.getAttendanceByDate(accountId, date)
 
     /**
      * Retrieves the attendance record for a specific account (identified by its server ID) on a given date.
@@ -143,7 +147,7 @@ class AccountDataApi(private val context: Context) {
      * @return The [DBAttendance] record if found, or `null` otherwise.
      */
     suspend fun getAttendanceByDateAndAccountServerId(date: Long, accountServerId: String): DBAttendance? =
-        DataProvider.getAccountProvider(context).getAttendanceByDateAndAccountServerId(date, accountServerId)
+        provider.getAttendanceByDateAndAccountServerId(date, accountServerId)
 
     /**
      * Observes the attendance record for a specific account on a given date.
@@ -153,7 +157,7 @@ class AccountDataApi(private val context: Context) {
      * @return A [Flow] emitting the [DBAttendance] record or `null` whenever changes occur.
      */
     fun observeAttendanceByDate(accountId: Long, date: Long): Flow<DBAttendance?> =
-        DataProvider.getAccountProvider(context).observeAttendanceByDate(accountId, date)
+        provider.observeAttendanceByDate(accountId, date)
 
     /**
      * Retrieves attendance records for a specific account within a date range.
@@ -164,7 +168,7 @@ class AccountDataApi(private val context: Context) {
      * @return A list of [DBAttendance] records falling within the specified range.
      */
     suspend fun getAttendancesByDateRange(accountId: Long, startDate: Long, endDate: Long): List<DBAttendance> =
-        DataProvider.getAccountProvider(context).getAttendancesByDateRange(accountId, startDate, endDate)
+        provider.getAttendancesByDateRange(accountId, startDate, endDate)
 
     /**
      * Retrieves the count of attendance records for a specific account with a given attendance status within a date range
@@ -182,7 +186,7 @@ class AccountDataApi(private val context: Context) {
         startDate: Long,
         endDate: Long
     ): Int =
-        DataProvider.getAccountProvider(context).getAttendanceCountByStatusAndDateRange(accountId, attendanceStatus, startDate, endDate)
+        provider.getAttendanceCountByStatusAndDateRange(accountId, attendanceStatus, startDate, endDate)
 
     /**
      * Observes attendance records for a specific account within a date range.
@@ -193,7 +197,7 @@ class AccountDataApi(private val context: Context) {
      * @return A [Flow] emitting a list of [DBAttendance] records within the range whenever changes occur.
      */
     fun observeAttendancesByDateRange(accountId: Long, startDate: Long, endDate: Long): Flow<List<DBAttendance>> =
-        DataProvider.getAccountProvider(context).observeAttendancesByDateRange(accountId, startDate, endDate)
+        provider.observeAttendancesByDateRange(accountId, startDate, endDate)
 
     /**
      * Retrieves a chunk (page) of attendance records for a specific account within a date range.
@@ -206,7 +210,7 @@ class AccountDataApi(private val context: Context) {
      * @return A list of [DBAttendance] records for the requested chunk.
      */
     suspend fun getAttendancesByDateRangeChunked(accountId: Long, startDate: Long, endDate: Long, page: Int, pageSize: Int): List<DBAttendance> =
-        DataProvider.getAccountProvider(context).getAttendancesByDateRangeChunked(accountId, startDate, endDate, page, pageSize)
+        provider.getAttendancesByDateRangeChunked(accountId, startDate, endDate, page, pageSize)
 
     /**
      * Observes a chunk (page) of attendance records for a specific account within a date range.
@@ -219,7 +223,7 @@ class AccountDataApi(private val context: Context) {
      * @return A [Flow] emitting a list of [DBAttendance] records for the requested chunk whenever changes occur.
      */
     fun observeAttendancesByDateRangeChunked(accountId: Long, startDate: Long, endDate: Long, page: Int, pageSize: Int): Flow<List<DBAttendance>> =
-        DataProvider.getAccountProvider(context).observeAttendancesByDateRangeChunked(accountId, startDate, endDate, page, pageSize)
+        provider.observeAttendancesByDateRangeChunked(accountId, startDate, endDate, page, pageSize)
 
     /**
      * Returns a [PagingSource] for paginated access to attendance records for a specific account within a date range.
@@ -230,7 +234,7 @@ class AccountDataApi(private val context: Context) {
      * @return A [PagingSource] providing paged attendance records.
      */
     fun getAttendancesByDateRangePaged(accountId: Long, startDate: Long, endDate: Long): PagingSource<Int, DBAttendance> =
-        DataProvider.getAccountProvider(context).getAttendancesByDateRangePaged(accountId, startDate, endDate)
+        provider.getAttendancesByDateRangePaged(accountId, startDate, endDate)
 
     /**
      * Retrieves a chunk (page) of attendance records for a specific account.
@@ -241,7 +245,7 @@ class AccountDataApi(private val context: Context) {
      * @return A list of [DBAttendance] records for the requested chunk.
      */
     suspend fun getAttendancesByAccountIdChunked(accountId: Long, page: Int, pageSize: Int): List<DBAttendance> =
-        DataProvider.getAccountProvider(context).getAttendancesByAccountIdChunked(accountId, page, pageSize)
+        provider.getAttendancesByAccountIdChunked(accountId, page, pageSize)
 
     /**
      * Returns a [PagingSource] for paginated access to attendance records for an account.
@@ -250,7 +254,7 @@ class AccountDataApi(private val context: Context) {
      * @return A [PagingSource] providing paged attendance records.
      */
     fun getAttendancesPaged(accountId: Long): PagingSource<Int, DBAttendance> =
-        DataProvider.getAccountProvider(context).getAttendancesPaged(accountId)
+        provider.getAttendancesPaged(accountId)
 
     /**
      * return one shot account by id
@@ -258,7 +262,7 @@ class AccountDataApi(private val context: Context) {
      * @return the requested account in  [DBAccount] or null if the no cashed account by the requested id
      */
     suspend fun getAccountWithDetailsById(accountId: Long): DBAccount? =
-        DataProvider.getAccountProvider(context).getAccountWithDetailsById(accountId)
+        provider.getAccountWithDetailsById(accountId)
 
     /**
      * return the account by id the observe any changes occurs to requested account
@@ -266,7 +270,7 @@ class AccountDataApi(private val context: Context) {
      * @return the requested account in [Flow] of [DBAccount] or null if the no cashed account by the requested id
      */
     fun observeAccountWithDetailsById(accountId: Long): Flow<DBAccount?> =
-        DataProvider.getAccountProvider(context).observeAccountWithDetailsById(accountId)
+        provider.observeAccountWithDetailsById(accountId)
 
     /**
      * get all accounts by chunk
@@ -275,7 +279,7 @@ class AccountDataApi(private val context: Context) {
      * @return the requested page of accounts in [List] of [DBAccount]
      */
     suspend fun getAccountsByChunk(page: Int, pageSize: Int): List<DBAccount> =
-        DataProvider.getAccountProvider(context).getAccountsByChunk(page, pageSize)
+        provider.getAccountsByChunk(page, pageSize)
 
     /**
      * Retrieves an account by its server ID.
@@ -284,7 +288,7 @@ class AccountDataApi(private val context: Context) {
      * @return The [DBAccount] if found, or `null` otherwise.
      */
     suspend fun getAccountByServerId(serverId: String): DBAccount? =
-        DataProvider.getAccountProvider(context).getAccountByServerId(serverId)
+        provider.getAccountByServerId(serverId)
 
     /**
      * Retrieves the current user account.
@@ -292,7 +296,7 @@ class AccountDataApi(private val context: Context) {
      * @return The [DBAccount] marked as user, or `null` if not found.
      */
     suspend fun getUserAccount(): DBAccount? =
-        DataProvider.getAccountProvider(context).getUserAccount()
+        provider.getUserAccount()
 
     /**
      * Retrieves an attendance record by its server ID.
@@ -301,6 +305,6 @@ class AccountDataApi(private val context: Context) {
      * @return The [DBAttendance] if found, or `null` otherwise.
      */
     suspend fun getAttendanceByServerId(serverId: String): DBAttendance? =
-        DataProvider.getAccountProvider(context).getAttendanceByServerId(serverId)
+        provider.getAttendanceByServerId(serverId)
 
 }

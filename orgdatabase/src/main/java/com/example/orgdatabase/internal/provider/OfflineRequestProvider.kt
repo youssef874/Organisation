@@ -5,7 +5,7 @@ import com.example.orgdatabase.public.model.DBOfflineRequest
 /**
  * Interface for providing and managing offline request queue data from the local database.
  */
-internal interface OfflineRequestProvider {
+interface OfflineRequestProvider {
 
     /**
      * Adds a single offline request to the queue.

@@ -4,17 +4,16 @@ import android.content.Context
 import com.example.orgcore.api.account.model.AccountUserType
 import com.example.orgcore.api.account.model.AuthenticationErrorType
 import com.example.orgcore.api.model.Result
-import com.example.orgcore.api.network.data.NetworkConnection
 import com.example.orgcore.internal.account.Authentication.provider.FakeAuthenticationProvider
-import com.example.orgcore.internal.internal.datastore.DataStoreItemProvider
-import com.example.orgcore.internal.network.NetworkMonitor
+import com.example.orgcore.internal.account.Authentication.provider.FakeFailingAuthenticationProvider
+import com.example.orgcore.internal.account.FakeAccountProvider
+import com.example.orgcore.internal.commun.FakeNetworkMonitor
+import com.example.orgcore.internal.commun.FakeOfflineRequestProvider
 import com.example.orgdatabase.public.api.AccountDataApi
 import com.example.orgdatabase.public.api.OfflineRequestDataApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -27,45 +26,91 @@ class DefaultAuthenticationServiceTest {
 
     private lateinit var networkMonitor: FakeNetworkMonitor
     private lateinit var authenticationProvider: FakeAuthenticationProvider
+    private lateinit var fakeAccountProvider: FakeAccountProvider
+    private lateinit var fakeOfflineRequestProvider: FakeOfflineRequestProvider
     private lateinit var service: DefaultAuthenticationService
     private lateinit var context: Context
 
     @Before
     fun setUp() {
         context = RuntimeEnvironment.getApplication().applicationContext
-        networkMonitor = FakeNetworkMonitor()
+        networkMonitor = FakeNetworkMonitor(true)
         authenticationProvider = FakeAuthenticationProvider()
+        fakeAccountProvider = FakeAccountProvider()
+        fakeOfflineRequestProvider = FakeOfflineRequestProvider()
         service = DefaultAuthenticationService(
             authenticationProvider = authenticationProvider,
             networkMonitor = networkMonitor,
-            offlineRequestDataApi = OfflineRequestDataApi(context),
-            accountDataApi = AccountDataApi(context)
+            offlineRequestDataApi = OfflineRequestDataApi(context, fakeOfflineRequestProvider),
+            accountDataApi = AccountDataApi(context, fakeAccountProvider)
         )
     }
 
     @Test
     fun `requestAuthentication returns ALREADY_AUTHENTICATED error when already logged in`() = runTest {
         authenticationProvider.authenticatedUserServerIdDataStoreItemProvider.updateData("existing_id")
-        
+        assertTrue(service.isAuthenticated())
+
         val result = service.requestAuthentication("admin", "any")
-        
+
         assertTrue(result is Result.Error)
         assertEquals(AuthenticationErrorType.ALREADY_AUTHENTICATED, (result as Result.Error).error.errorCode)
     }
 
     @Test
     fun `requestAuthentication returns NO_NETWORK error when disconnected`() = runTest {
-        networkMonitor.isConnectedF = false
-        
+        networkMonitor.isConnectedVal = false
+        assertFalse(service.isAuthenticated())
+
         val result = service.requestAuthentication("admin", "any")
-        
+
         assertTrue(result is Result.Error)
         assertEquals(AuthenticationErrorType.NO_NETWORK, (result as Result.Error).error.errorCode)
     }
 
     @Test
+    fun `requestAuthentication returns error when username is blank`() = runTest {
+        networkMonitor.isConnectedVal = true
+        assertFalse(service.isAuthenticated())
+
+        val result = service.requestAuthentication("", "password")
+
+        assertTrue(result is Result.Error)
+        assertEquals(AuthenticationErrorType.AUTHENTICATION_REQUEST_NOT_VALIDATED, (result as Result.Error).error.errorCode)
+    }
+
+    @Test
+    fun `requestAuthentication returns error when password is blank`() = runTest {
+        networkMonitor.isConnectedVal = true
+        assertFalse(service.isAuthenticated())
+
+        val result = service.requestAuthentication("admin", "")
+
+        assertTrue(result is Result.Error)
+        assertEquals(AuthenticationErrorType.AUTHENTICATION_REQUEST_NOT_VALIDATED, (result as Result.Error).error.errorCode)
+    }
+
+    @Test
+    fun `requestAuthentication returns UNKNOWN_ERROR when cache fails`() = runTest {
+        networkMonitor.isConnectedVal = true
+        val failingProvider = FakeFailingAuthenticationProvider()
+
+        val failingService = DefaultAuthenticationService(
+            authenticationProvider = failingProvider,
+            networkMonitor = networkMonitor,
+            offlineRequestDataApi = OfflineRequestDataApi(context, fakeOfflineRequestProvider),
+            accountDataApi = AccountDataApi(context, fakeAccountProvider)
+        )
+
+        val result = failingService.requestAuthentication("admin", "password")
+
+        assertTrue(result is Result.Error)
+        assertEquals(AuthenticationErrorType.UNKNOWN_ERROR, (result as Result.Error).error.errorCode)
+    }
+
+    @Test
     fun `requestAuthentication returns success and updates provider when admin logs in`() = runTest {
-        networkMonitor.isConnectedF = true
+        networkMonitor.isConnectedVal = true
         
         val result = service.requestAuthentication("admin", "any")
         
@@ -80,7 +125,7 @@ class DefaultAuthenticationServiceTest {
 
     @Test
     fun `requestAuthentication returns success and updates provider when manager logs in`() = runTest {
-        networkMonitor.isConnectedF = true
+        networkMonitor.isConnectedVal = true
         
         val result = service.requestAuthentication("manager", "any")
         
@@ -94,7 +139,7 @@ class DefaultAuthenticationServiceTest {
 
     @Test
     fun `requestAuthentication returns success and updates provider when worker logs in`() = runTest {
-        networkMonitor.isConnectedF = true
+        networkMonitor.isConnectedVal = true
         
         val result = service.requestAuthentication("worker", "any")
         
@@ -108,33 +153,11 @@ class DefaultAuthenticationServiceTest {
 
     @Test
     fun `requestAuthentication returns error when invalid user logs in`() = runTest {
-        networkMonitor.isConnectedF = true
+        networkMonitor.isConnectedVal = true
         
         val result = service.requestAuthentication("unknown", "any")
         
         assertTrue(result is Result.Error)
         assertEquals(AuthenticationErrorType.AUTHENTICATION_REQUEST_NOT_VALIDATED, (result as Result.Error).error.errorCode)
-    }
-
-    // Fakes
-    private class FakeNetworkMonitor : NetworkMonitor {
-        var isConnectedF = true
-        override fun isConnected(): Boolean = isConnectedF
-        override fun getNetworkStatus(): NetworkConnection = NetworkConnection()
-        override fun listenToNetworkChanges(): Flow<NetworkConnection> = MutableStateFlow(NetworkConnection())
-    }
-
-
-
-    private class FakeDataStoreItemProvider<T : Any> : DataStoreItemProvider<T> {
-        private val state = MutableStateFlow<T?>(null)
-        override suspend fun updateData(data: T) { state.value = data }
-        override fun listenToDataChanges(defaultData: T): Flow<T> = state.map { it ?: defaultData }
-        override suspend fun getData(defaultData: T): T = state.value ?: defaultData
-        override suspend fun remove(): T {
-            val old = state.value
-            state.value = null
-            return old!!
-        }
     }
 }

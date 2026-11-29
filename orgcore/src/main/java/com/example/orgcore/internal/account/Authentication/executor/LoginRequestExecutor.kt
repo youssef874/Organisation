@@ -1,5 +1,6 @@
 package com.example.orgcore.internal.account.Authentication.executor
 
+import com.example.orgcore.api.account.model.AuthenticationErrorType
 import com.example.orgcore.api.model.NetworkResult
 import com.example.orgcore.internal.account.Authentication.model.LoginRequestConstrains
 import com.example.orgcore.internal.account.model.Account
@@ -27,8 +28,10 @@ internal class LoginRequestExecutor(
     override suspend fun execute(constraint: LoginRequestConstrains): RequestResult<Account> {
         LoggerHelper.logger.i(TAG, "${CLASS_NAME}|execute|username: ${constraint.username}")
         return withContext(Dispatchers.IO) {
-            require(constraint.username.isNotBlank()) { "Username cannot be blank" }
-            require(constraint.password.isNotBlank()) { "Password cannot be blank" }
+            if (constraint.username.isBlank() || constraint.password.isBlank()) {
+                LoggerHelper.logger.w(TAG, "${CLASS_NAME}|execute|Username or password is blank")
+                return@withContext RequestResult.ServerFailure(AuthenticationErrorType.AUTHENTICATION_REQUEST_NOT_VALIDATED)
+            }
 
             if (!networkMonitor.isConnected()) {
                 LoggerHelper.logger.w(TAG, "${CLASS_NAME}|execute|Connection lost")
@@ -41,10 +44,11 @@ internal class LoginRequestExecutor(
                         val cacheResult = cache(constraint).cache(netResult.data)
                         if (cacheResult) {
                             LoggerHelper.logger.i(TAG, "${CLASS_NAME}|execute|Login success and cached")
+                            RequestResult.Success(netResult.data)
                         } else {
-                            LoggerHelper.logger.w(TAG, "${CLASS_NAME}|execute|Cache warning: failed to cache login data, proceeding with success")
+                            LoggerHelper.logger.e(TAG, "${CLASS_NAME}|execute|Failed to cache login data")
+                            RequestResult.CacheFailure
                         }
-                        RequestResult.Success(netResult.data)
                     }
                     is NetworkResult.Error -> {
                         LoggerHelper.logger.e(TAG, "${CLASS_NAME}|execute|Server failure: ${netResult.code}")

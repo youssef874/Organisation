@@ -17,8 +17,11 @@ internal class FakeAuthenticationRequest(
     private val networkMonitor: NetworkMonitor,
     private val userName: String,
     private val psw: String,
-    private var requestUuid: String = UUID.randomUUID().toString()
+    private var requestUuid: String = UUID.randomUUID().toString(),
+    var shouldThrowException: Boolean = false
 ) : ServerRequest<Account> {
+
+    var requestCalled = false
 
     companion object {
         private const val REQUEST_TIMEOUT = 5000L
@@ -31,6 +34,10 @@ internal class FakeAuthenticationRequest(
     override fun payload(): String = "{\"requestUuid\":\"$requestUuid\",\"requestType\":\"authentication\",\"userName\":\"$userName\",\"psw\":\"$psw\"}"
 
     override suspend fun request(): NetworkResult<Account> {
+        requestCalled = true
+        if (shouldThrowException) {
+            throw RuntimeException("Network error")
+        }
         if (!networkMonitor.isConnected()) {
             return NetworkResult.Error(
                 code = AuthenticationErrorType.NO_NETWORK,
