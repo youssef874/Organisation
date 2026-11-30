@@ -2,7 +2,6 @@ package com.example.orgcore.commun
 
 import com.example.orgcore.api.model.SyncResult
 import com.example.orgcore.internal.commun.sync.SequentialSynchronizer
-import com.example.orgcore.internal.commun.sync.Synchronizer
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -16,20 +15,8 @@ class SequentialSynchronizerTest {
     @Test
     fun `synchronize executes sequentially in order`() = runTest {
         val executionOrder = mutableListOf<String>()
-        val sync1 = object : Synchronizer {
-            override suspend fun synchronize(): SyncResult {
-                executionOrder.add("sync1")
-                return SyncResult.Success
-            }
-            override suspend fun isSynchronized(): Boolean = true
-        }
-        val sync2 = object : Synchronizer {
-            override suspend fun synchronize(): SyncResult {
-                executionOrder.add("sync2")
-                return SyncResult.Success
-            }
-            override suspend fun isSynchronized(): Boolean = true
-        }
+        val sync1 = FakeSynchronizer(isSynchronized = true, result = SyncResult.Success, onSynchronize = { executionOrder.add("sync1") })
+        val sync2 = FakeSynchronizer(isSynchronized = true, result = SyncResult.Success, onSynchronize = { executionOrder.add("sync2") })
 
         val sequential = SequentialSynchronizer(listOf(sync1, sync2))
         sequential.synchronize()
@@ -40,20 +27,8 @@ class SequentialSynchronizerTest {
     @Test
     fun `synchronize halts execution on error (fail-fast)`() = runTest {
         val executionOrder = mutableListOf<String>()
-        val sync1 = object : Synchronizer {
-            override suspend fun synchronize(): SyncResult {
-                executionOrder.add("sync1")
-                return SyncResult.Error.NetworkError()
-            }
-            override suspend fun isSynchronized(): Boolean = false
-        }
-        val sync2 = object : Synchronizer {
-            override suspend fun synchronize(): SyncResult {
-                executionOrder.add("sync2")
-                return SyncResult.Success
-            }
-            override suspend fun isSynchronized(): Boolean = true
-        }
+        val sync1 = FakeSynchronizer(isSynchronized = false, result = SyncResult.Error.NetworkError(), onSynchronize = { executionOrder.add("sync1") })
+        val sync2 = FakeSynchronizer(isSynchronized = true, result = SyncResult.Success, onSynchronize = { executionOrder.add("sync2") })
 
         val sequential = SequentialSynchronizer(listOf(sync1, sync2))
         val result = sequential.synchronize()
@@ -65,20 +40,8 @@ class SequentialSynchronizerTest {
     @Test
     fun `synchronize halts execution on partial success`() = runTest {
         val executionOrder = mutableListOf<String>()
-        val sync1 = object : Synchronizer {
-            override suspend fun synchronize(): SyncResult {
-                executionOrder.add("sync1")
-                return SyncResult.PartialSuccess("Partial")
-            }
-            override suspend fun isSynchronized(): Boolean = false
-        }
-        val sync2 = object : Synchronizer {
-            override suspend fun synchronize(): SyncResult {
-                executionOrder.add("sync2")
-                return SyncResult.Success
-            }
-            override suspend fun isSynchronized(): Boolean = true
-        }
+        val sync1 = FakeSynchronizer(isSynchronized = false, result = SyncResult.PartialSuccess("Partial"), onSynchronize = { executionOrder.add("sync1") })
+        val sync2 = FakeSynchronizer(isSynchronized = true, result = SyncResult.Success, onSynchronize = { executionOrder.add("sync2") })
 
         val sequential = SequentialSynchronizer(listOf(sync1, sync2))
         val result = sequential.synchronize()
@@ -121,13 +84,5 @@ class SequentialSynchronizerTest {
         )
 
         assertTrue(!sequential.isSynchronized())
-    }
-
-    private class FakeSynchronizer(
-        private val isSynchronized: Boolean = false,
-        private val result: SyncResult
-    ) : Synchronizer {
-        override suspend fun synchronize(): SyncResult = result
-        override suspend fun isSynchronized(): Boolean = isSynchronized
     }
 }

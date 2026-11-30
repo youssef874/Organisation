@@ -6,32 +6,32 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 
 /**
- * [Synchronizer] implementation that aggregates multiple synchronizers.
+ * [Synchronizer] implementation that aggregates multiple synchronizes.
  *
- * It executes all provided [synchronizers] in parallel using Coroutines and
+ * It executes all provided [Synchronizer] in parallel using Coroutines and
  * returns a combined [SyncResult].
  *
- * @property synchronizers The list of synchronizers to be executed.
+ * @property synchronizes The list of synchronizes to be executed.
  */
 internal class AccountCompositeSynchronizer(
-    private val synchronizers: List<Synchronizer>
+    private val synchronizes: List<Synchronizer>
 ) : Synchronizer {
 
     override suspend fun synchronize(): SyncResult = coroutineScope {
-        val results = synchronizers.map { async { it.synchronize() } }.awaitAll()
+        val results = synchronizes.map { async { it.synchronize() } }.awaitAll()
 
         val hasError = results.any { it is SyncResult.Error }
         val hasSuccess = results.any { it is SyncResult.Success || it is SyncResult.PartialSuccess }
 
         when {
             results.all { it is SyncResult.Success } -> SyncResult.Success
-            hasError && hasSuccess -> SyncResult.PartialSuccess("Some synchronizers failed")
+            hasError && hasSuccess -> SyncResult.PartialSuccess("Some synchronizes failed")
             hasError -> results.first { it is SyncResult.Error }
             else -> SyncResult.Success
         }
     }
 
     override suspend fun isSynchronized(): Boolean {
-        return synchronizers.all { it.isSynchronized() }
+        return synchronizes.all { it.isSynchronized() }
     }
 }

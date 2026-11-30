@@ -1,10 +1,9 @@
 package com.example.orgcore.internal.account.service
 
 import com.example.orgcore.api.account.event.AccountFetchDataResult
-import com.example.orgcore.api.model.OrgEvent
 import com.example.orgcore.api.model.SyncResult
 import com.example.orgcore.internal.account.Authentication.provider.FakeAuthenticationProvider
-import com.example.orgcore.internal.commun.event.OrgEventNotifier
+import com.example.orgcore.internal.commun.event.FakeOrgEventNotifier
 import com.example.orgcore.internal.commun.sync.Synchronizer
 import com.example.orgcore.internal.network.NetworkMonitor
 import kotlinx.coroutines.runBlocking
@@ -81,13 +80,5 @@ class AccountServiceImplTest {
 
         val lastEvent = accountEventNotifier.lastEvent as? AccountFetchDataResult
         assertEquals(expectedError, lastEvent?.result)
-    }
-
-    // Fakes
-    private class FakeOrgEventNotifier : OrgEventNotifier {
-        var lastEvent: OrgEvent? = null
-        override fun notify(event: OrgEvent) {
-            lastEvent = event
-        }
     }
 }

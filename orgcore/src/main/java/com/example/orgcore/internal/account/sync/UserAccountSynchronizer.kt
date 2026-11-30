@@ -30,6 +30,6 @@ internal class UserAccountSynchronizer(
     }
 
     override suspend fun isSynchronized(): Boolean {
-        return accountSettings.isUserAccountSynchronized.getData(false) == true
+        return accountSettings.isUserAccountSynchronized.getData(false)
     }
 }

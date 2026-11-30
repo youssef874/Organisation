@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
-class FakeAccountProvider : AccountProvider {
+open class FakeAccountProvider : AccountProvider {
     val accounts = mutableListOf<DBAccount>()
     val attendanceRecords = mutableListOf<DBAttendance>()
 
@@ -19,6 +19,10 @@ class FakeAccountProvider : AccountProvider {
     private fun notifyChanges() {
         accountsFlow.value = accounts.toList()
         attendanceFlow.value = attendanceRecords.toList()
+    }
+
+    suspend fun addFakeAccount(account: DBAccount) {
+        addAccountWithDetails(account)
     }
 
     override suspend fun addAccountWithDetails(dbAccount: DBAccount): Boolean {

@@ -2,8 +2,6 @@ package com.example.orgcore.commun
 
 import com.example.orgcore.api.model.SyncResult
 import com.example.orgcore.internal.commun.sync.AccountCompositeSynchronizer
-import com.example.orgcore.internal.commun.sync.Synchronizer
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -90,18 +88,5 @@ class AccountCompositeSynchronizerTest {
         )
 
         assertTrue(!composite.isSynchronized())
-    }
-
-    private class FakeSynchronizer(
-        private val delayMs: Long = 0,
-        private val isSynchronized: Boolean = false,
-        private val result: SyncResult
-    ) : Synchronizer {
-        override suspend fun synchronize(): SyncResult {
-            if (delayMs > 0) delay(delayMs)
-            return result
-        }
-
-        override suspend fun isSynchronized(): Boolean = isSynchronized
     }
 }

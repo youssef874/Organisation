@@ -3,6 +3,7 @@ package com.example.orgcore.internal.commun.sync
 import com.example.orgcore.api.model.NetworkResult
 import com.example.orgcore.api.model.SyncResult
 import com.example.orgcore.internal.commun.LoggerHelper
+import com.example.orgcore.internal.commun.model.ServerErrorCode
 import com.example.orgcore.internal.commun.request.ServerRequest
 import kotlinx.coroutines.CancellationException
 
@@ -52,7 +53,7 @@ internal abstract class BaseSynchronizer<T>(
                 is NetworkResult.Error -> {
                     LoggerHelper.logger.e(tag, "$className|synchronize|Network Error: ${networkResult.message}")
                     updateIsSynchronized(false)
-                    if (networkResult.code == 401) {
+                    if (networkResult.code == ServerErrorCode.UNAUTHORIZED) {
                         SyncResult.Error.Unauthorized(networkResult.message)
                     } else {
                         SyncResult.Error.NetworkError()

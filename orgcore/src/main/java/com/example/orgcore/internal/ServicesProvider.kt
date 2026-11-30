@@ -11,13 +11,25 @@ import com.example.orgcore.internal.account.Authentication.provider.Authenticati
 import com.example.orgcore.internal.account.Authentication.provider.AuthenticationProviderDefault
 import com.example.orgcore.internal.account.Authentication.service.AuthenticationService
 import com.example.orgcore.internal.account.Authentication.service.DefaultAuthenticationService
+import com.example.orgcore.internal.account.cache.RelatedUserAccountCache
+import com.example.orgcore.internal.account.cache.UserAccountCache
+import com.example.orgcore.internal.account.request.FakeAccountOwnerRequest
+import com.example.orgcore.internal.account.request.FakeRequestRelatedUserAccount
 import com.example.orgcore.internal.account.service.AccountService
 import com.example.orgcore.internal.account.service.AccountServiceImpl
+import com.example.orgcore.internal.account.sync.RelatedAccountsSynchronizer
+import com.example.orgcore.internal.account.sync.UserAccountSynchronizer
 import com.example.orgcore.internal.attendance.AttendanceEventHandler
 import com.example.orgcore.internal.attendance.AttendanceProvider
 import com.example.orgcore.internal.attendance.AttendanceProviderDefault
+import com.example.orgcore.internal.attendance.cache.UserAttendanceRapportCache
+import com.example.orgcore.internal.attendance.request.FakeUserAttendanceRapportRequest
+import com.example.orgcore.internal.attendance.sync.UserAttendanceRapportSynchronizer
 import com.example.orgcore.internal.commun.event.OrgEventListener
 import com.example.orgcore.internal.commun.event.OrgEventNotifier
+import com.example.orgcore.internal.commun.sync.AccountCompositeSynchronizer
+import com.example.orgcore.internal.commun.sync.SequentialSynchronizer
+import com.example.orgcore.internal.commun.sync.Synchronizer
 import com.example.orgcore.internal.network.ConnectivityManagerNetworkMonitor
 import com.example.orgcore.internal.network.NetworkMonitor
 import com.example.orgdatabase.public.api.AccountDataApi
@@ -57,6 +69,33 @@ internal object ServicesProvider {
     fun getAccountSettings(context: Context): AccountSettings = AccountSettingsImpl(
         booleanDataStoreProvider = DataStoreFactory.getBooleanDataStoreProvider(context)
     )
+
+    fun getAccountSynchronizer(context: Context): Synchronizer {
+        val authProvider = getAuthenticationProvider(context)
+        val accountDataApi = AccountDataApi(context)
+        val accountSettings = getAccountSettings(context = context)
+
+        val userSync = UserAccountSynchronizer(
+            userAccountServerRequest = FakeAccountOwnerRequest(authProvider),
+            userAccountCache = UserAccountCache(accountDataApi),
+            accountSettings = accountSettings
+        )
+
+        val relatedSync = RelatedAccountsSynchronizer(
+            relatedUserAccountsServerRequest = FakeRequestRelatedUserAccount(authProvider),
+            relatedUserAccountOfflineCache = RelatedUserAccountCache(accountDataApi),
+            accountSettings = accountSettings
+        )
+
+        val userAttendanceRapport = UserAttendanceRapportSynchronizer(
+            userAttendanceRapportRequest = FakeUserAttendanceRapportRequest(authProvider),
+            userAttendanceRapportCache = UserAttendanceRapportCache(accountDataApi),
+            accountSettings = accountSettings
+        )
+
+        val accountComposite = AccountCompositeSynchronizer(listOf(userSync, relatedSync))
+        return SequentialSynchronizer(listOf(accountComposite, userAttendanceRapport))
+    }
 
     fun getAttendanceProvider(context: Context): AttendanceProvider =
         AttendanceProviderDefault(
