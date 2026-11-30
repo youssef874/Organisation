@@ -90,7 +90,7 @@ val dummyRecords = mapOf(
         "Friday",
         null,
         null,
-        AttendanceStatus.Pending,
+        AttendanceStatus.None,
         "Vacation Request",
         monthOfYear = 9,
         year = 2026
@@ -191,7 +191,7 @@ val dummyRecords = mapOf(
                 dayOfWeek = "Friday",
                 checkIn = null,
                 checkOut = null,
-                status = AttendanceStatus.Pending,
+                status = AttendanceStatus.None,
                 requestReason = "Personal Leave",
                 monthOfYear = 9,
                 year = 2026

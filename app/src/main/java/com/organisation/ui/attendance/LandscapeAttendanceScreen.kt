@@ -180,7 +180,7 @@ fun LandscapeAttendanceScreenPreview() {
     val daysMap = remember { MutableStateFlow(dummyRecords) }
     val pendingRequests =
         remember {
-            MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Pending || it.value.status == AttendanceStatus.Leave }
+            MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }
                 .map { it.value })
         }
     val selectedDay = remember {
@@ -271,7 +271,7 @@ fun LandscapeAttendanceScreenCancelRequestPreview() {
     val daysMap = remember { MutableStateFlow(dummyRecords) }
     val pendingRequests =
         remember {
-            MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Pending || it.value.status == AttendanceStatus.Leave }
+            MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }
                 .map { it.value })
         }
     val selectedDay =
@@ -279,7 +279,7 @@ fun LandscapeAttendanceScreenCancelRequestPreview() {
             MutableStateFlow(
                 dummyRecords.getValue(
                     LocalDate.of(2026, 9, 2)
-                ).copy(status = AttendanceStatus.Pending)
+                ).copy(status = AttendanceStatus.Leave)
             )
         }
     val isProcessing = remember { MutableStateFlow(false) }
@@ -317,7 +317,7 @@ fun LandscapeAttendanceScreenDarkPreview() {
     val stats = remember { MutableStateFlow(sampleStats) }
     val daysMap = remember { MutableStateFlow(dummyRecords) }
     val pendingRequests =
-        remember { MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Pending || it.value.status == AttendanceStatus.Leave }.map { it.value }) }
+        remember { MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }.map { it.value }) }
     val selectedDay = remember { MutableStateFlow(dummyRecords.getValue(
         LocalDate.of(2026, 9, 2)
     )) }

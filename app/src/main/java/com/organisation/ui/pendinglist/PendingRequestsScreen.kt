@@ -135,7 +135,7 @@ fun PendingRequestsEmptyState() {
 fun PendingRequestsScreenPreview() {
     val loading = remember { MutableStateFlow(false) }
     val requests = remember {
-        MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Pending }
+        MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }
             .map { it.value })
     }
 

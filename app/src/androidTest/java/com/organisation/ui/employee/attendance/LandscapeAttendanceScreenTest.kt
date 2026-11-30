@@ -74,7 +74,7 @@ class LandscapeAttendanceScreenTest {
         val selectedDay = MutableStateFlow(dummyRecords.getValue(
             LocalDate.of(2026, 9, 2)
         ))
-        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Pending || it.value.status == AttendanceStatus.Leave }.values.toList())
+        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }.values.toList())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -167,7 +167,7 @@ class LandscapeAttendanceScreenTest {
         val selectedDay = MutableStateFlow(dummyRecords.getValue(
             LocalDate.of(2026, 9, 2)
         ))
-        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Pending || it.value.status == AttendanceStatus.Leave }.values.toList())
+        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }.values.toList())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -236,7 +236,7 @@ class LandscapeAttendanceScreenTest {
         val selectedDay = MutableStateFlow(dummyRecords.getValue(
             LocalDate.of(2026, 9, 2)
         ))
-        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Pending || it.value.status == AttendanceStatus.Leave }.values.toList())
+        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }.values.toList())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -283,7 +283,7 @@ class LandscapeAttendanceScreenTest {
         val selectedDay = MutableStateFlow(dummyRecords.getValue(
             LocalDate.of(2026, 9, 7)
         )) // Pending
-        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Pending || it.value.status == AttendanceStatus.Leave }.values.toList())
+        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }.values.toList())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -329,7 +329,7 @@ class LandscapeAttendanceScreenTest {
         val selectedDay = MutableStateFlow(dummyRecords.getValue(
             LocalDate.of(2026, 9, 7)
         )) // Pending
-        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Pending || it.value.status == AttendanceStatus.Leave }.values.toList())
+        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }.values.toList())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -379,7 +379,7 @@ class LandscapeAttendanceScreenTest {
                 status = AttendanceStatus.Present
             )
         )
-        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Pending || it.value.status == AttendanceStatus.Leave }.values.toList())
+        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }.values.toList())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)

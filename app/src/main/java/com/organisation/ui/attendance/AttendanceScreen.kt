@@ -176,7 +176,7 @@ fun AttendanceScreenContentPreview() {
         LocalDate.of(2026, 9, 2)
     ))
     val daysMapFlow = MutableStateFlow(dummyRecords)
-    val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Pending || it.value.status == AttendanceStatus.Leave }.map { it.value })
+    val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }.map { it.value })
     val isProcessingRequest = MutableStateFlow(value = false)
     val isHeaderStatsLoading = MutableStateFlow(value = false)
     val isCalendarLoading = MutableStateFlow(value = false)

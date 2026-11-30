@@ -59,7 +59,7 @@ class FakeAttendanceRepository : AttendanceRepository {
                     AttendanceStatus.Present -> 12
                     AttendanceStatus.Absent -> 2
                     AttendanceStatus.Leave -> 3
-                    AttendanceStatus.Pending, AttendanceStatus.InProgress -> 1
+                    AttendanceStatus.Leave, AttendanceStatus.InProgress -> 1
                     else -> 0
                 }
         )

@@ -32,6 +32,7 @@ fun OrgAttendance.toAttendanceRecord(
         checkIn = formatTimestampToTime(checkIn, zoneId),
         checkOut = formatTimestampToTime(checkOut, zoneId),
         status = attendanceStatus.toDomainAttendanceStatus(),
+        requestedStatus = requestedStatus?.toDomainAttendanceStatus(),
         requestReason = null,
         monthOfYear = localDate.monthValue,
         year = localDate.year,
@@ -52,6 +53,7 @@ fun AttendanceRecord.toOrgAttendance(
         checkIn = parseTimeToTimestamp(checkIn, date, zoneId),
         checkOut = parseTimeToTimestamp(checkOut, date, zoneId),
         attendanceStatus = status.toCoreAttendanceStatus(),
+        requestedStatus = requestedStatus?.toCoreAttendanceStatus(),
         accountId = accountId,
     )
 }
@@ -78,7 +80,6 @@ fun String?.toDomainAttendanceStatus(): AttendanceStatus = when (this?.lowercase
     CoreAttendanceStatus.PRESENT -> AttendanceStatus.Present
     CoreAttendanceStatus.ABSENT -> AttendanceStatus.Absent
     CoreAttendanceStatus.IN_PROGRESS -> AttendanceStatus.InProgress
-    CoreAttendanceStatus.PENDING -> AttendanceStatus.Pending
     CoreAttendanceStatus.HOLIDAY -> AttendanceStatus.Holiday
     CoreAttendanceStatus.PERSONAL_HOLIDAY -> AttendanceStatus.PersonalHoliday
     CoreAttendanceStatus.WEEKEND -> AttendanceStatus.Weekend
@@ -100,7 +101,6 @@ fun AttendanceStatus.toCoreAttendanceStatus(): String = when (this) {
     AttendanceStatus.Absent -> CoreAttendanceStatus.ABSENT
     AttendanceStatus.Leave -> CoreAttendanceStatus.PAID_LEAVE
     AttendanceStatus.PartialLeave -> CoreAttendanceStatus.PAID_PARTIAL_LEAVE
-    AttendanceStatus.Pending -> CoreAttendanceStatus.PENDING
     AttendanceStatus.Holiday -> CoreAttendanceStatus.HOLIDAY
     AttendanceStatus.PersonalHoliday -> CoreAttendanceStatus.PERSONAL_HOLIDAY
     AttendanceStatus.InProgress -> CoreAttendanceStatus.IN_PROGRESS

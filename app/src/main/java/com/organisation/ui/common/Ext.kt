@@ -22,7 +22,6 @@ import com.organisation.ui.theme.AppAbsentColor
 import com.organisation.ui.theme.AppLeaveColor
 import com.organisation.ui.theme.AppNoneColor
 import com.organisation.ui.theme.AppPartialLeaveColor
-import com.organisation.ui.theme.AppPendingColor
 import com.organisation.ui.theme.AppPresentColor
 import com.organisation.ui.theme.AppWeekendColor
 
@@ -60,7 +59,6 @@ fun AttendanceStatus.getColor(): Color {
         AttendanceStatus.Absent -> AppAbsentColor
         AttendanceStatus.Leave -> AppLeaveColor
         AttendanceStatus.PartialLeave -> AppPartialLeaveColor
-        AttendanceStatus.Pending -> AppPendingColor
         AttendanceStatus.Holiday,
         AttendanceStatus.PersonalHoliday,
         AttendanceStatus.Weekend -> AppWeekendColor
@@ -74,7 +72,6 @@ fun AttendanceStatus.getStringResId(): Int {
         AttendanceStatus.Absent -> R.string.status_absent
         AttendanceStatus.Leave -> R.string.status_leave
         AttendanceStatus.PartialLeave -> R.string.status_partial_leave
-        AttendanceStatus.Pending -> R.string.status_pending
         AttendanceStatus.Holiday -> R.string.status_holiday
         AttendanceStatus.PersonalHoliday-> R.string.status_personal_holiday
         AttendanceStatus.Weekend -> R.string.status_weekend

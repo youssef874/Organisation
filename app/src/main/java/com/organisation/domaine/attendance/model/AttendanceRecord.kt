@@ -10,6 +10,7 @@ data class AttendanceRecord(
     val checkOut: String? = null,
     val status: AttendanceStatus,
     val requestReason: String? = null,
+    val requestedStatus: AttendanceStatus? = null,
     val monthOfYear: Int = LocalDate.now().monthValue,
     val year: Int = LocalDate.now().year
 ) {

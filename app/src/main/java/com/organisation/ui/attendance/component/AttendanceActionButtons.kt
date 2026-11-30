@@ -1,5 +1,10 @@
 package com.organisation.ui.attendance.component
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,7 +24,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -61,11 +68,29 @@ fun AttendanceActionButtons(
                         .testTag(AttendanceTestTags.ACTION_BUTTONS_LOADING_INDICATOR)
                 )
             } else {
-                if ( record.status != AttendanceStatus.Pending && record.status != AttendanceStatus.Holiday) {
+                val isRequestInProgress = record.requestedStatus != null
+                if (record.status == AttendanceStatus.None ) {
                     OrgPrimaryButton(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .testTag(AttendanceTestTags.REQUEST_OFF_BUTTON),
+                            .testTag(AttendanceTestTags.REQUEST_OFF_BUTTON)
+                            .then(
+                                if (isRequestInProgress) {
+                                    val infiniteTransition = rememberInfiniteTransition(label = "blink")
+                                    val alpha by infiniteTransition.animateFloat(
+                                        initialValue = 0.4f,
+                                        targetValue = 1.0f,
+                                        animationSpec = infiniteRepeatable(
+                                            animation = tween(800),
+                                            repeatMode = RepeatMode.Reverse
+                                        ),
+                                        label = "blinkAlpha"
+                                    )
+                                    Modifier.alpha(alpha)
+                                } else {
+                                    Modifier
+                                }
+                            ),
                         shape = RoundedCornerShape(14.dp),
                         contentPadding = PaddingValues(16.dp),
                         isButtonEnabled = !isProcessing,
@@ -77,11 +102,31 @@ fun AttendanceActionButtons(
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.request_day_or_partial_off_label))
                     }
-                } else if (record.status == AttendanceStatus.Pending) {
+                } else if ( record.status == AttendanceStatus.Leave || record.status == AttendanceStatus.PartialLeave) {
+
+
+
                     OrgPrimaryButton(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .testTag(AttendanceTestTags.CANCEL_REQUEST_BUTTON),
+                            .testTag(AttendanceTestTags.CANCEL_REQUEST_BUTTON)
+                            .then(
+                                if (isRequestInProgress) {
+                                    val infiniteTransition = rememberInfiniteTransition(label = "blink")
+                                    val alpha by infiniteTransition.animateFloat(
+                                        initialValue = 0.4f,
+                                        targetValue = 1.0f,
+                                        animationSpec = infiniteRepeatable(
+                                            animation = tween(800),
+                                            repeatMode = RepeatMode.Reverse
+                                        ),
+                                        label = "blinkAlpha"
+                                    )
+                                    Modifier.alpha(alpha)
+                                } else {
+                                    Modifier
+                                }
+                            ),
                         shape = RoundedCornerShape(14.dp),
                         contentPadding = PaddingValues(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
@@ -134,7 +179,7 @@ fun AttendanceActionButtonsPendingPreview() {
                     id = 1L,
                     dayOfMonth = 10,
                     dayOfWeek = "Monday",
-                    status = AttendanceStatus.Pending
+                    status = AttendanceStatus.Leave
                 ),
                 modifier = Modifier.padding(innerPadding),
                 onRequestOff = {},

@@ -10,5 +10,5 @@ data class OrgAttendance(
     /**
      * The requested attendance status if a request is in progress, otherwise null.
      */
-    val requestedStatus: String? = null
+    val requestedStatus: @AttendanceStatus String? = null
 )

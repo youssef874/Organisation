@@ -182,7 +182,7 @@ fun TabletAttendanceScreenContentPreview() {
     val stats = remember { MutableStateFlow(sampleStats) }
     val daysMapFlow = remember { MutableStateFlow(dummyRecords) }
     val pendingRequests = remember {
-        MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Pending || it.value.status == AttendanceStatus.Leave }
+        MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }
             .map { it.value })
     }
     val selectedDay = remember {
@@ -225,13 +225,13 @@ fun TabletAttendanceScreenContentCancelRequestPreview() {
     val stats = remember { MutableStateFlow(sampleStats) }
     val daysMapFlow = remember { MutableStateFlow(dummyRecords) }
     val pendingRequests =
-        remember { MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Pending || it.value.status == AttendanceStatus.Leave }.map {
+        remember { MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }.map {
             it.value
         }) }
     val selectedDay =
         remember { MutableStateFlow(dummyRecords.getValue(
             LocalDate.of(2026, 9, 2)
-        ).copy(status = AttendanceStatus.Pending)) }
+        ).copy(status = AttendanceStatus.Leave)) }
     val isProcessing = remember { MutableStateFlow(false) }
     val isHeaderStatsLoading = remember { MutableStateFlow(false) }
     val isCalendarLoading = remember { MutableStateFlow(false) }
@@ -265,11 +265,11 @@ fun TabletAttendanceScreenContentActionButtonNotVisiblePreview() {
     val stats = remember { MutableStateFlow(sampleStats) }
     val daysMapFlow = remember { MutableStateFlow(dummyRecords) }
     val pendingRequests =
-        remember { MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Pending || it.value.status == AttendanceStatus.Leave }.map{it.value}) }
+        remember { MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }.map{it.value}) }
     val selectedDay =
         remember { MutableStateFlow(dummyRecords.getValue(
             LocalDate.of(2026, 9, 2)
-        ).copy(status = AttendanceStatus.Pending)) }
+        ).copy(status = AttendanceStatus.Leave)) }
     val isProcessing = remember { MutableStateFlow(false) }
     val isHeaderStatsLoading = remember { MutableStateFlow(false) }
     val isCalendarLoading = remember { MutableStateFlow(false) }

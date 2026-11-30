@@ -51,10 +51,7 @@ fun AttendanceStat.getLabelAndColor(): AttendanceStat {
             color = AppPartialLeaveColor
             label = stringResource(R.string.status_partial_leave)
         }
-        AttendanceStatus.Pending -> {
-            color = AppPendingColor
-            label = stringResource(R.string.status_pending)
-        }
+
         AttendanceStatus.PersonalHoliday -> {
             color = AppWeekendColor
             label = stringResource(R.string.status_personal_holiday)

@@ -178,7 +178,7 @@ fun AttendanceRequestItemDarkPreview() {
                         id = 1L,
                         dayOfMonth = 10,
                         dayOfWeek = "Monday",
-                        status = AttendanceStatus.Pending,
+                        status = AttendanceStatus.Leave,
                         requestReason = "Vacation"
                     )
                 )
