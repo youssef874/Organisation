@@ -26,7 +26,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapNotNull
 
 internal class AttendanceProviderDefault(
     private val context: Context,
@@ -165,13 +164,13 @@ internal class AttendanceProviderDefault(
     override fun observeAttendanceRapportForDay(
         accountId: Long,
         date: Long
-    ): Flow<OrgAttendance> {
+    ): Flow<OrgAttendance?> {
         LoggerHelper.logger.i(
             TAG,
             "$CLASS_NAME|observeAttendanceRapportForDay|accountId: $accountId, date: $date"
         )
         return accountDataApi.observeAttendanceByDate(accountId, date)
-            .mapNotNull { it?.toOrgAttendance() }
+            .map { it?.toOrgAttendance() }
     }
 
     override suspend fun getAttendanceStatusCountForRange(
@@ -334,12 +333,14 @@ internal class AttendanceProviderDefault(
 
     override fun observeUserAttendanceRapportForDay(
         date: Long
-    ): Flow<OrgAttendance> {
+    ): Flow<OrgAttendance?> {
         LoggerHelper.logger.i(TAG, "$CLASS_NAME|observeUserAttendanceRapportForDay|date: $date")
         return flow {
             val accountId = getAuthenticatedUserAccountId()
             if (accountId != null) {
                 emitAll(observeAttendanceRapportForDay(accountId, date))
+            } else {
+                emit(null)
             }
         }
     }

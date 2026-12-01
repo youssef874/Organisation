@@ -1,0 +1,8 @@
+graph TD
+    Event[App Event / Connectivity Restored] -->|Triggers| Sched[TaskScheduler / WorkManagerTaskScheduler]
+    Sched -->|Schedules Work| Task[OfflineQueueSyncTask]
+    Task -->|Reads Offline Queue| DB[OfflineRequestDataApi]
+    DB -->|Fetches Queued Payloads| Proc[PayloadProcessorProvider]
+    Proc -->|Dispatches to Processor| AppProc[AppPayloadProcessor / AttendancePayloadProcessor]
+    AppProc -->|Executes Network Mutation| Net[Server / API]
+    Net -->|Success / Failure| Queue[Clear or Retry Offline Request]

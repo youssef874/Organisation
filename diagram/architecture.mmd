@@ -1,0 +1,32 @@
+graph TD
+    subgraph App Module [:app]
+        UI[Jetpack Compose UI & Screens]
+        VM[ViewModels & StateFlow]
+    end
+
+    subgraph Core SDK [:orgcore]
+        Sync[Synchronizers: Composite & Sequential]
+        Exec[Request Executors: B-Tree Routing]
+        Task[TaskScheduler & Offline Queue]
+        Auth[Authentication & Cache]
+    end
+
+    subgraph Database Module [:orgdatabase]
+        API[Data API: AccountDataApi & OfflineRequestDataApi]
+        Prov[SPI Providers: AccountProvider & OfflineRequestProvider]
+        Room[(Room Database)]
+    end
+
+    subgraph Logger [:orglogger]
+        Log[Structured Logging]
+    end
+
+    UI --> VM
+    VM --> Sync
+    VM --> Exec
+    Sync --> API
+    Exec --> API
+    Task --> Sync
+    API --> Prov
+    Prov --> Room
+    CoreSDK -.-> Log

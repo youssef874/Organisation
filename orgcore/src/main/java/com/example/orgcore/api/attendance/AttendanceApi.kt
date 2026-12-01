@@ -138,7 +138,7 @@ object AttendanceApi {
     fun observeAttendanceRapportForDay(
         accountId: Long,
         date: Long
-    ): Flow<OrgAttendance> = provider().observeAttendanceRapportForDay(accountId, date)
+    ): Flow<OrgAttendance?> = provider().observeAttendanceRapportForDay(accountId, date)
 
     /**
      * Retrieves the count of attendance records with a specific status for an account within a date range.
@@ -277,7 +277,7 @@ object AttendanceApi {
      */
     fun observeUserAttendanceRapportForDay(
         date: Long
-    ): Flow<OrgAttendance> = provider().observeUserAttendanceRapportForDay(date)
+    ): Flow<OrgAttendance?> = provider().observeUserAttendanceRapportForDay(date)
 
     /**
      * Retrieves the count of attendance records with a specific status for the authenticated user within a date range.

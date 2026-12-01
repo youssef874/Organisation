@@ -1,5 +1,6 @@
 package com.organisation.ui.common
 
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -11,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -52,6 +54,28 @@ fun Modifier.shimmerEffect(): Modifier = composed {
     }
 }
 
+fun Modifier.blinkEffect(
+    enabled: Boolean = true,
+    initialAlpha: Float = 0.6f,
+    targetAlpha: Float = 1.0f,
+    durationMillis: Int = 800
+): Modifier = composed {
+    if (!enabled) {
+        this
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "blink")
+        val alpha by infiniteTransition.animateFloat(
+            initialValue = initialAlpha,
+            targetValue = targetAlpha,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "blinkAlpha"
+        )
+        this.alpha(alpha)
+    }
+}
 
 fun AttendanceStatus.getColor(): Color {
     return when (this) {

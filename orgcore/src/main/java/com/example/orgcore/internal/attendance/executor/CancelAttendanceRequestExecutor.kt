@@ -1,5 +1,6 @@
 package com.example.orgcore.internal.attendance.executor
 
+import com.example.orgcore.api.attendance.model.AttendanceStatus
 import com.example.orgcore.api.model.NetworkResult
 import com.example.orgcore.internal.attendance.mapper.toAttendance
 import com.example.orgcore.internal.attendance.mapper.toDBAttendance
@@ -67,7 +68,7 @@ internal class CancelAttendanceRequestExecutor(
                         val cacheResult = cancelAttendanceHandler.cache(
                             attendance.toAttendance(
                                 constraint.serverAccountId
-                            )
+                            ).copy(requestedStatus = AttendanceStatus.NONE)
                         )
                         if (cacheResult) {
                             RequestResult.OfflineQueued

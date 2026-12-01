@@ -131,7 +131,7 @@ internal interface AttendanceProvider {
     fun observeAttendanceRapportForDay(
         accountId: Long,
         date: Long
-    ): Flow<OrgAttendance>
+    ): Flow<OrgAttendance?>
 
     /**
      * Retrieves the count of attendance records with a specific status for an account within a date range.
@@ -265,7 +265,7 @@ internal interface AttendanceProvider {
      */
     fun observeUserAttendanceRapportForDay(
         date: Long
-    ): Flow<OrgAttendance>
+    ): Flow<OrgAttendance?>
 
     /**
      * Retrieves the count of attendance records with a specific status for the authenticated user within a date range.

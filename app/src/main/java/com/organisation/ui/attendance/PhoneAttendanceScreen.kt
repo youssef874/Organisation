@@ -96,11 +96,11 @@ fun PhoneAttendanceScreen(
                     top = 8.dp,
                     bottom = 4.dp
                 ),
-                record = selectedDayRecord.collectAsStateWithLifecycle().value,
-                isProcessing = isProcessingRequest.collectAsStateWithLifecycle().value,
+                record = selectedDayRecord,
+                isProcessing = isProcessingRequest,
                 isVisible = isRequestButtonVisible,
                 onRequestOff = onRequestOff,
-                isLoading = isCalendarLoading.collectAsStateWithLifecycle().value,
+                isLoading = isCalendarLoading,
                 cancelRequest = cancelRequest
             )
             AttendanceRequestItem(

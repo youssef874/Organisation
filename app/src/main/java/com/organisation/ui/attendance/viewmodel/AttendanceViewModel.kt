@@ -1,7 +1,6 @@
 package com.organisation.ui.attendance.viewmodel
 
 import android.app.Application
-import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.organisation.LoggerHelper
 import com.organisation.domaine.attendance.AttendanceRepository
@@ -30,6 +29,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 import javax.inject.Inject
@@ -95,14 +95,28 @@ class AttendanceViewModel @Inject constructor(
     )
 
     private fun getSelectedDay(currentDay: AttendanceRecord?) = currentDay ?: AttendanceRecord(
-        id = 0L,
+        id = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
         dayOfWeek = LocalDate.now().dayOfWeek.name,
         dayOfMonth = LocalDate.now().dayOfMonth,
         year = LocalDate.now().year,
         monthOfYear = LocalDate.now().month.value,
         status = AttendanceStatus.None,
     )
-    val selectedDay: StateFlow<AttendanceRecord> = _selectedDay.asStateFlow()
+
+    val selectedDay: StateFlow<AttendanceRecord> = _selectedDay.flatMapLatest { currentDate ->
+        attendanceRepository.observeUserAttendanceRecordForDay(currentDate.date).map { record ->
+            record ?: getSelectedDay(currentDate).also {
+                LoggerHelper.logger.d(
+                    TAG,
+                    "$CLASS_NAME|getSelectedDay| $it"
+                )
+            }
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        initialValue = _selectedDay.value
+    )
 
     private val _cacheWindow = MutableStateFlow(buildCacheWindow(_viewportStart.value))
     val cacheWindow: StateFlow<DateRange> = _cacheWindow.asStateFlow()
@@ -218,7 +232,7 @@ class AttendanceViewModel @Inject constructor(
 
     private fun initializeCurrentDay() {
         viewModelScope.launch {
-           val day = attendanceRepository.getAttendanceRapport(LocalDate.now())
+            val day = attendanceRepository.getAttendanceRapport(LocalDate.now())
             LoggerHelper.logger.i(
                 TAG,
                 "${CLASS_NAME}|initializeCurrentDay|day: $day"
@@ -278,9 +292,7 @@ class AttendanceViewModel @Inject constructor(
 
     val isRequestButtonVisible: StateFlow<Boolean> = selectedDay.map {
         ((it.date >= LocalDate.now()) &&
-                (it.status != AttendanceStatus.Holiday && it.status != AttendanceStatus.Weekend)).also {result->
-            Log.d("YOUSSEF","new selected day: ${it.date}, isVisible: $result")
-        }
+                (it.status != AttendanceStatus.Holiday && it.status != AttendanceStatus.Weekend))
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
@@ -374,8 +386,6 @@ class AttendanceViewModel @Inject constructor(
         viewModelScope.launch {
             attendanceRepository.cancelDayOffRequest(selectedDay.value.date)
         }
-        val updatedRecord = selectedDay.value.copy(status = AttendanceStatus.None)
-        _selectedDay.value = updatedRecord
     }
 
     private fun handleRequestOffEvent() {

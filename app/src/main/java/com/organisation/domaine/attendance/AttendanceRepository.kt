@@ -9,6 +9,8 @@ interface AttendanceRepository {
 
     fun observeMonthlyAttendanceReport(month: Int, year: Int): Flow<List<AttendanceRecord>>
 
+    fun observeUserAttendanceRecordForDay(day: LocalDate): Flow<AttendanceRecord?>
+
     fun observeUserAttendanceReportViaRanger(
         start: LocalDate,
         end: LocalDate

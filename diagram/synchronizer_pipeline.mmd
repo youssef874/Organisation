@@ -1,0 +1,18 @@
+graph TD
+    Client[AccountService / App] -->|calls synchronize| Seq[SequentialSynchronizer]
+    Seq -->|1. Executes in Order| Comp[AccountCompositeSynchronizer]
+    Comp -->|Parallel Execution| UserSync[UserAccountSynchronizer]
+    Comp -->|Parallel Execution| RelSync[RelatedAccountsSynchronizer]
+    Seq -->|2. Executes Next| AttSync[UserAttendanceRapportSynchronizer]
+
+    UserSync -->|Fetches Server Data| Net1[ServerRequest]
+    UserSync -->|Caches Data| Cache1[UserAccountCache]
+
+    RelSync -->|Chunks Account| Cache2[RelatedUserAccountCache]
+
+    AttSync -->|Chunks Attendance| Cache3[UserAttendanceRapportCache]
+
+    Cache1 --> DB[AccountDataApi]
+    Cache2 --> DB
+    Cache3 --> DB
+    DB --> Room[(Room DB)]

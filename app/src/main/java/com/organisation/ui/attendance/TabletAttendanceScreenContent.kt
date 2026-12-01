@@ -93,7 +93,7 @@ fun TabletAttendanceScreenContent(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    val calendarLoading by isCalendarLoading.collectAsStateWithLifecycle()
+
                     CalendarWidget(
                         modifier = Modifier.padding(
                             start = 16.dp,
@@ -116,11 +116,11 @@ fun TabletAttendanceScreenContent(
                             top = 8.dp,
                             bottom = 4.dp
                         ),
-                        record = selectedDay.collectAsStateWithLifecycle().value,
-                        isProcessing = isProcessingRequest.collectAsStateWithLifecycle().value,
+                        record = selectedDay,
+                        isProcessing = isProcessingRequest,
                         isVisible = isRequestButtonVisible,
                         onRequestOff = onRequestOff,
-                        isLoading = calendarLoading,
+                        isLoading = isCalendarLoading,
                         cancelRequest = cancelRequest
                     )
                     AttendanceRequestItem(
@@ -131,7 +131,7 @@ fun TabletAttendanceScreenContent(
                             bottom = 4.dp
                         ),
                         record = selectedDay.collectAsStateWithLifecycle().value,
-                        isLoading = calendarLoading
+                        isLoading = isCalendarLoading.collectAsStateWithLifecycle().value
                     )
                 }
             }

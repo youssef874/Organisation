@@ -95,7 +95,7 @@ fun LandscapeAttendanceScreenContent(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    val calendarLoading by isCalendarLoading.collectAsStateWithLifecycle()
+
                     WeeklyCalendarWidget(
                         modifier = Modifier.padding(
                             start = 16.dp,
@@ -118,11 +118,11 @@ fun LandscapeAttendanceScreenContent(
                             top = 8.dp,
                             bottom = 4.dp
                         ),
-                        record = selectedDay.collectAsStateWithLifecycle().value,
-                        isProcessing = isProcessingRequest.collectAsStateWithLifecycle().value,
+                        record = selectedDay,
+                        isProcessing = isProcessingRequest,
                         isVisible = isRequestButtonVisible,
                         onRequestOff = onRequestOff,
-                        isLoading = calendarLoading,
+                        isLoading = isCalendarLoading,
                         cancelRequest = cancelRequest
                     )
                 }

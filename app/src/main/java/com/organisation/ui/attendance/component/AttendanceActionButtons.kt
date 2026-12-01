@@ -1,10 +1,5 @@
 package com.organisation.ui.attendance.component
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -37,6 +31,7 @@ import com.organisation.R
 import com.organisation.domaine.attendance.model.AttendanceRecord
 import com.organisation.domaine.attendance.model.AttendanceStatus
 import com.organisation.ui.attendance.model.AttendanceTestTags
+import com.organisation.ui.common.blinkEffect
 import com.organisation.ui.common.components.OrgPrimaryButton
 import com.organisation.ui.common.shimmerEffect
 import com.organisation.ui.theme.OrganisationTheme
@@ -46,19 +41,22 @@ import kotlinx.coroutines.flow.StateFlow
 @Composable
 fun AttendanceActionButtons(
     modifier: Modifier = Modifier,
-    record: AttendanceRecord,
-    isProcessing: Boolean = false,
-    isLoading: Boolean = false,
+    record: StateFlow<AttendanceRecord>,
+    isProcessing: StateFlow<Boolean> = MutableStateFlow(false),
+    isLoading: StateFlow<Boolean> = MutableStateFlow(false),
     isVisible: StateFlow<Boolean> = MutableStateFlow(true),
     onRequestOff: () -> Unit,
     cancelRequest: () -> Unit
 ) {
-    if (isVisible.collectAsStateWithLifecycle().value){
+    val visible by isVisible.collectAsStateWithLifecycle()
+
+    if (visible){
         Column(
             modifier = modifier.testTag(AttendanceTestTags.ACTION_BUTTONS),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (isLoading) {
+            val loading by isLoading.collectAsStateWithLifecycle()
+            if (loading) {
                 Spacer(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -68,32 +66,18 @@ fun AttendanceActionButtons(
                         .testTag(AttendanceTestTags.ACTION_BUTTONS_LOADING_INDICATOR)
                 )
             } else {
-                val isRequestInProgress = record.requestedStatus != null
-                if (record.status == AttendanceStatus.None ) {
+                val currentRecord by record.collectAsStateWithLifecycle()
+                val processing by isProcessing.collectAsStateWithLifecycle()
+                val isRequestInProgress = currentRecord.requestedStatus != null
+                if (currentRecord.status == AttendanceStatus.None ) {
                     OrgPrimaryButton(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag(AttendanceTestTags.REQUEST_OFF_BUTTON)
-                            .then(
-                                if (isRequestInProgress) {
-                                    val infiniteTransition = rememberInfiniteTransition(label = "blink")
-                                    val alpha by infiniteTransition.animateFloat(
-                                        initialValue = 0.4f,
-                                        targetValue = 1.0f,
-                                        animationSpec = infiniteRepeatable(
-                                            animation = tween(800),
-                                            repeatMode = RepeatMode.Reverse
-                                        ),
-                                        label = "blinkAlpha"
-                                    )
-                                    Modifier.alpha(alpha)
-                                } else {
-                                    Modifier
-                                }
-                            ),
+                            .blinkEffect(enabled = isRequestInProgress, initialAlpha = 0.6f),
                         shape = RoundedCornerShape(14.dp),
                         contentPadding = PaddingValues(16.dp),
-                        isButtonEnabled = !isProcessing,
+                        isButtonEnabled = !processing,
                         onClick = {
                             onRequestOff()
                         }
@@ -102,35 +86,16 @@ fun AttendanceActionButtons(
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.request_day_or_partial_off_label))
                     }
-                } else if ( record.status == AttendanceStatus.Leave || record.status == AttendanceStatus.PartialLeave) {
-
-
-
+                } else if ( currentRecord.status == AttendanceStatus.Leave || currentRecord.status == AttendanceStatus.PartialLeave) {
                     OrgPrimaryButton(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag(AttendanceTestTags.CANCEL_REQUEST_BUTTON)
-                            .then(
-                                if (isRequestInProgress) {
-                                    val infiniteTransition = rememberInfiniteTransition(label = "blink")
-                                    val alpha by infiniteTransition.animateFloat(
-                                        initialValue = 0.4f,
-                                        targetValue = 1.0f,
-                                        animationSpec = infiniteRepeatable(
-                                            animation = tween(800),
-                                            repeatMode = RepeatMode.Reverse
-                                        ),
-                                        label = "blinkAlpha"
-                                    )
-                                    Modifier.alpha(alpha)
-                                } else {
-                                    Modifier
-                                }
-                            ),
+                            .blinkEffect(enabled = isRequestInProgress, initialAlpha = 0.6f),
                         shape = RoundedCornerShape(14.dp),
                         contentPadding = PaddingValues(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                        isButtonEnabled = !isProcessing,
+                        isButtonEnabled = !processing,
                         onClick = {
                             cancelRequest()
                         }
@@ -154,11 +119,13 @@ fun AttendanceActionButtonsAbsentOrPresentPreview() {
                     .fillMaxSize(),
             ) {
                 AttendanceActionButtons(
-                    record = AttendanceRecord(
-                        id = 1L,
-                        dayOfMonth = 10,
-                        dayOfWeek = "Monday",
-                        status = AttendanceStatus.Absent
+                    record = MutableStateFlow(
+                        AttendanceRecord(
+                            id = 1L,
+                            dayOfMonth = 10,
+                            dayOfWeek = "Monday",
+                            status = AttendanceStatus.Absent
+                        )
                     ),
                     onRequestOff = {},
                     cancelRequest = {}
@@ -175,11 +142,13 @@ fun AttendanceActionButtonsPendingPreview() {
     OrganisationTheme {
         Scaffold { innerPadding ->
             AttendanceActionButtons(
-                record = AttendanceRecord(
-                    id = 1L,
-                    dayOfMonth = 10,
-                    dayOfWeek = "Monday",
-                    status = AttendanceStatus.Leave
+                record = MutableStateFlow(
+                    AttendanceRecord(
+                        id = 1L,
+                        dayOfMonth = 10,
+                        dayOfWeek = "Monday",
+                        status = AttendanceStatus.Leave
+                    )
                 ),
                 modifier = Modifier.padding(innerPadding),
                 onRequestOff = {},
@@ -192,17 +161,42 @@ fun AttendanceActionButtonsPendingPreview() {
 
 @OrganisationPreviews
 @Composable
+fun AttendanceActionButtonsRequestInProgressPreview() {
+    OrganisationTheme {
+        Scaffold { innerPadding ->
+            AttendanceActionButtons(
+                record = MutableStateFlow(
+                    AttendanceRecord(
+                        id = 1L,
+                        dayOfMonth = 10,
+                        dayOfWeek = "Monday",
+                        status = AttendanceStatus.None,
+                        requestedStatus = AttendanceStatus.Leave
+                    )
+                ),
+                modifier = Modifier.padding(innerPadding),
+                onRequestOff = {},
+                cancelRequest = {}
+            )
+        }
+    }
+}
+
+@OrganisationPreviews
+@Composable
 fun AttendanceActionButtonsLoadingPreview() {
     OrganisationTheme {
         Scaffold { innerPadding ->
             AttendanceActionButtons(
-                record = AttendanceRecord(
-                    id = 1L,
-                    dayOfMonth = 10,
-                    dayOfWeek = "Monday",
-                    status = AttendanceStatus.Absent
+                record = MutableStateFlow(
+                    AttendanceRecord(
+                        id = 1L,
+                        dayOfMonth = 10,
+                        dayOfWeek = "Monday",
+                        status = AttendanceStatus.Absent
+                    )
                 ),
-                isLoading = true,
+                isLoading = MutableStateFlow(true),
                 modifier = Modifier.padding(innerPadding),
                 onRequestOff = {},
                 cancelRequest = {}

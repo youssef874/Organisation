@@ -18,6 +18,10 @@ class FakeAttendanceRepository : AttendanceRepository {
         )
     }
 
+    override fun observeUserAttendanceRecordForDay(day: LocalDate): Flow<AttendanceRecord?> {
+        return flowOf(dummyRecords[day])
+    }
+
     override fun observeUserAttendanceReportViaRanger(
         start: LocalDate,
         end: LocalDate

@@ -28,6 +28,13 @@ class DefaultAttendanceRepository(
         }
     }
 
+    override fun observeUserAttendanceRecordForDay(day: LocalDate): Flow<AttendanceRecord?> {
+        val dayMillis = day.atStartOfDay(zoneId).toInstant().toEpochMilli()
+        return AttendanceApi.observeUserAttendanceRapportForDay(dayMillis).map { orgAttendance ->
+            orgAttendance?.toAttendanceRecord(zoneId)
+        }
+    }
+
     override fun observeUserAttendanceReportViaRanger(
         start: LocalDate,
         end: LocalDate,

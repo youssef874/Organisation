@@ -1,0 +1,11 @@
+graph TD
+    Caller[Requester] -->|AppRequestExecutor.execute| AppExec[AppRequestExecutor]
+
+    AppExec -->|Routes Authentication Constraint| AuthExec[AuthenticationRequestExecutor]
+    AppExec -->|Routes Attendance Constraint| AttExec[AttendanceRequestExecutor]
+
+    AuthExec -->|Leaf Handler| LoginExec[LoginRequestExecutor]
+    AttExec -->|Leaf Handler| CancelExec[CancelAttendanceRequestExecutor]
+
+    LoginExec -->|Executes Request| Server1[FakeAuthenticationRequest / Network]
+    CancelExec -->|Executes Request| Server2[CancelAttendanceServerRequest / Network]
