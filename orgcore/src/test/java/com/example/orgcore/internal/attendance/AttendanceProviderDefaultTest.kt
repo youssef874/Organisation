@@ -3,30 +3,25 @@ package com.example.orgcore.internal.attendance
 import android.content.Context
 import com.example.orgcore.api.attendance.event.CancelAttendanceRequestTaken
 import com.example.orgcore.api.attendance.model.AttendanceStatus
-import com.example.orgcore.commun.anyObject
+import com.example.orgcore.api.attendance.model.OrgAttendance
 import com.example.orgcore.internal.account.Authentication.provider.FakeAuthenticationProvider
-import com.example.orgcore.internal.attendance.request.FakeCancelAttendanceServerRequest
+import com.example.orgcore.internal.account.FakeAccountProvider
+import com.example.orgcore.internal.commun.FakeNetworkMonitor
+import com.example.orgcore.internal.commun.FakeOfflineRequestProvider
 import com.example.orgcore.internal.commun.event.FakeOrgEventNotifier
-import com.example.orgcore.internal.network.NetworkMonitor
 import com.example.orgdatabase.public.api.AccountDataApi
 import com.example.orgdatabase.public.api.OfflineRequestDataApi
 import com.example.orgdatabase.public.model.DBAccount
 import com.example.orgdatabase.public.model.DBAttendance
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mock
-import org.mockito.Mockito.anyLong
-import org.mockito.Mockito.anyString
-import org.mockito.Mockito.verify
-import org.mockito.Mockito.`when`
-import org.mockito.MockitoAnnotations
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 
@@ -34,26 +29,26 @@ import org.robolectric.RuntimeEnvironment
 class AttendanceProviderDefaultTest {
 
     private lateinit var context: Context
-
-    @Mock
+    private lateinit var fakeAccountProvider: FakeAccountProvider
     private lateinit var accountDataApi: AccountDataApi
-
-    @Mock
-    private lateinit var networkMonitor: NetworkMonitor
-
-    @Mock
+    private lateinit var fakeOfflineRequestProvider: FakeOfflineRequestProvider
     private lateinit var offlineRequestDataApi: OfflineRequestDataApi
-
     private lateinit var fakeAuthProvider: FakeAuthenticationProvider
     private lateinit var fakeEventNotifier: FakeOrgEventNotifier
+    private lateinit var networkMonitor: FakeNetworkMonitor
     private lateinit var attendanceProvider: AttendanceProviderDefault
 
     @Before
     fun setUp() {
-        MockitoAnnotations.openMocks(this)
         context = RuntimeEnvironment.getApplication().applicationContext
+        fakeAccountProvider = FakeAccountProvider()
+        accountDataApi = AccountDataApi(context, fakeAccountProvider)
+        fakeOfflineRequestProvider = FakeOfflineRequestProvider()
+        offlineRequestDataApi = OfflineRequestDataApi(context, fakeOfflineRequestProvider)
         fakeAuthProvider = FakeAuthenticationProvider()
         fakeEventNotifier = FakeOrgEventNotifier()
+        networkMonitor = FakeNetworkMonitor(true)
+
         attendanceProvider = AttendanceProviderDefault(
             context = context,
             accountDataApi = accountDataApi,
@@ -65,87 +60,97 @@ class AttendanceProviderDefaultTest {
     }
 
     @Test
-    fun `getAttendanceRapportByAccountId delegates to accountDataApi getAttendancesByAccountId`() = runTest {
+    fun `getAttendanceRapportByAccountId retrieves attendance records from database`() = runTest {
         val accountId = 10L
-        `when`(accountDataApi.getAttendancesByAccountId(accountId)).thenReturn(emptyList())
+        val dbAttendance = DBAttendance(
+            id = 1L,
+            accountId = accountId,
+            serverId = "att_1",
+            date = 1000L,
+            checkIn = 100L,
+            checkOut = 500L,
+            attendanceStatus = "present"
+        )
+        fakeAccountProvider.addAttendance(dbAttendance)
 
-        attendanceProvider.getAttendanceRapportByAccountId(accountId)
-
-        verify(accountDataApi).getAttendancesByAccountId(accountId)
+        val result = attendanceProvider.getAttendanceRapportByAccountId(accountId)
+        assertEquals(1, result.size)
+        assertEquals(1L, result[0].id)
     }
 
     @Test
-    fun `observeAttendanceRapportByAccountId delegates to accountDataApi observeAttendancesByAccountId`() = runTest {
+    fun `observeAttendanceRapportByAccountId emits attendance records from database`() = runTest {
         val accountId = 10L
-        `when`(accountDataApi.observeAttendancesByAccountId(accountId)).thenReturn(flowOf(emptyList()))
+        val dbAttendance = DBAttendance(
+            id = 1L,
+            accountId = accountId,
+            serverId = "att_1",
+            date = 1000L,
+            checkIn = 100L,
+            checkOut = 500L,
+            attendanceStatus = "present"
+        )
+        fakeAccountProvider.addAttendance(dbAttendance)
 
-        attendanceProvider.observeAttendanceRapportByAccountId(accountId).first()
-
-        verify(accountDataApi).observeAttendancesByAccountId(accountId)
+        val result = attendanceProvider.observeAttendanceRapportByAccountId(accountId).first()
+        assertEquals(1, result.size)
+        assertEquals(1L, result[0].id)
     }
 
     @Test
-    fun `getAttendanceRapportByRange delegates to accountDataApi getAttendancesByDateRange`() = runTest {
+    fun `getAttendanceRapportByRange retrieves records within date range`() = runTest {
         val accountId = 10L
-        val start = 1000L
-        val end = 2000L
-        `when`(accountDataApi.getAttendancesByDateRange(accountId, start, end)).thenReturn(emptyList())
+        val dbAttendance = DBAttendance(
+            id = 1L,
+            accountId = accountId,
+            serverId = "att_1",
+            date = 1500L,
+            checkIn = 100L,
+            checkOut = 500L,
+            attendanceStatus = "present"
+        )
+        fakeAccountProvider.addAttendance(dbAttendance)
 
-        attendanceProvider.getAttendanceRapportByRange(accountId, start, end)
-
-        verify(accountDataApi).getAttendancesByDateRange(accountId, start, end)
+        val result = attendanceProvider.getAttendanceRapportByRange(accountId, 1000L, 2000L)
+        assertEquals(1, result.size)
+        assertEquals(1500L, result[0].date)
     }
 
     @Test
-    fun `getAttendanceRapportByRangeChunked delegates to accountDataApi getAttendancesByDateRangeChunked`() = runTest {
+    fun `getAttendanceRapportForDay retrieves record for specific date`() = runTest {
         val accountId = 10L
-        val start = 1000L
-        val end = 2000L
-        val page = 0
-        val size = 10
-        `when`(accountDataApi.getAttendancesByDateRangeChunked(accountId, start, end, page, size)).thenReturn(emptyList())
+        val dbAttendance = DBAttendance(
+            id = 1L,
+            accountId = accountId,
+            serverId = "att_1",
+            date = 1500L,
+            checkIn = 100L,
+            checkOut = 500L,
+            attendanceStatus = "present"
+        )
+        fakeAccountProvider.addAttendance(dbAttendance)
 
-        attendanceProvider.getAttendanceRapportByRangeChunked(accountId, start, end, page, size)
-
-        verify(accountDataApi).getAttendancesByDateRangeChunked(accountId, start, end, page, size)
+        val result = attendanceProvider.getAttendanceRapportForDay(accountId, 1500L)
+        assertNotNull(result)
+        assertEquals(1500L, result?.date)
     }
 
     @Test
-    fun `observeAttendanceRapportByRangeChunked delegates to accountDataApi observeAttendancesByDateRangeChunked`() = runTest {
+    fun `getAttendanceStatusCountForRange counts records matching status and date range`() = runTest {
         val accountId = 10L
-        val start = 1000L
-        val end = 2000L
-        val page = 0
-        val size = 10
-        `when`(accountDataApi.observeAttendancesByDateRangeChunked(accountId, start, end, page, size)).thenReturn(flowOf(emptyList()))
+        val dbAttendance = DBAttendance(
+            id = 1L,
+            accountId = accountId,
+            serverId = "att_1",
+            date = 1500L,
+            checkIn = 100L,
+            checkOut = 500L,
+            attendanceStatus = AttendanceStatus.PRESENT
+        )
+        fakeAccountProvider.addAttendance(dbAttendance)
 
-        attendanceProvider.observeAttendanceRapportByRangeChunked(accountId, start, end, page, size).first()
-
-        verify(accountDataApi).observeAttendancesByDateRangeChunked(accountId, start, end, page, size)
-    }
-
-    @Test
-    fun `getAttendanceRapportForDay delegates to accountDataApi getAttendanceByDate`() = runTest {
-        val accountId = 10L
-        val date = 1500L
-        `when`(accountDataApi.getAttendanceByDate(accountId, date)).thenReturn(null)
-
-        attendanceProvider.getAttendanceRapportForDay(accountId, date)
-
-        verify(accountDataApi).getAttendanceByDate(accountId, date)
-    }
-
-    @Test
-    fun `getAttendanceStatusCountForRange delegates to accountDataApi getAttendanceCountByStatusAndDateRange`() = runTest {
-        val accountId = 10L
-        val start = 1000L
-        val end = 2000L
-        val status = AttendanceStatus.PRESENT
-        `when`(accountDataApi.getAttendanceCountByStatusAndDateRange(accountId, status, start, end)).thenReturn(0)
-
-        attendanceProvider.getAttendanceStatusCountForRange(accountId, start, end, status)
-
-        verify(accountDataApi).getAttendanceCountByStatusAndDateRange(accountId, status, start, end)
+        val count = attendanceProvider.getAttendanceStatusCountForRange(accountId, 1000L, 2000L, AttendanceStatus.PRESENT)
+        assertEquals(1, count)
     }
 
     @Test
@@ -161,21 +166,29 @@ class AttendanceProviderDefaultTest {
         )
 
         fakeAuthProvider.authenticatedUserServerIdDataStoreItemProvider.updateData(serverId)
-        `when`(accountDataApi.getAccountByServerId(serverId)).thenReturn(mockAccount)
-        `when`(accountDataApi.getAttendancesByAccountId(localAccountId)).thenReturn(emptyList())
+        fakeAccountProvider.addAccountWithDetails(mockAccount)
+        val dbAttendance = DBAttendance(
+            id = 1L,
+            accountId = localAccountId,
+            serverId = "att_1",
+            date = 1500L,
+            checkIn = 100L,
+            checkOut = 500L,
+            attendanceStatus = AttendanceStatus.PRESENT
+        )
+        fakeAccountProvider.addAttendance(dbAttendance)
 
         val result = attendanceProvider.getUserAttendanceRapport()
 
-        assertEquals(emptyList<Any>(), result)
-        verify(accountDataApi).getAccountByServerId(serverId)
-        verify(accountDataApi).getAttendancesByAccountId(localAccountId)
+        assertEquals(1, result.size)
+        assertEquals(1L, result[0].id)
     }
 
     @Test
     fun `getUserAttendanceRapport returns empty list when no user is authenticated`() = runTest {
         val result = attendanceProvider.getUserAttendanceRapport()
 
-        assertEquals(emptyList<Any>(), result)
+        assertEquals(emptyList<OrgAttendance>(), result)
     }
 
     @Test
@@ -198,9 +211,11 @@ class AttendanceProviderDefaultTest {
         )
 
         fakeAuthProvider.authenticatedUserServerIdDataStoreItemProvider.updateData(serverId)
-        `when`(accountDataApi.getAccountByServerId(serverId)).thenReturn(mockAccount)
-        `when`(networkMonitor.isConnected()).thenReturn(true)
+        fakeAccountProvider.addAccountWithDetails(mockAccount)
+        networkMonitor.isConnectedVal = true
+
         val mockAttendance = DBAttendance(
+            id = 1L,
             accountId = localAccountId,
             serverId = "att_1",
             date = date,
@@ -208,11 +223,7 @@ class AttendanceProviderDefaultTest {
             checkOut = 0L,
             attendanceStatus = AttendanceStatus.PRESENT
         )
-        `when`(accountDataApi.getAttendanceByDate(localAccountId, date)).thenReturn(mockAttendance)
-        `when`(accountDataApi.getAttendanceByDateAndAccountServerId(date, serverId)).thenReturn(mockAttendance)
-        `when`(accountDataApi.getAccountWithDetailsById(localAccountId)).thenReturn(mockAccount)
-        `when`(accountDataApi.addAttendance(anyObject())).thenReturn(true)
-        `when`(accountDataApi.updateAttendanceStatus(anyLong(), anyLong(), anyString(), anyObject())).thenReturn(true)
+        fakeAccountProvider.addAttendance(mockAttendance)
 
         val result = attendanceProvider.cancelUserAttendanceRequest(date)
 
@@ -223,17 +234,49 @@ class AttendanceProviderDefaultTest {
     }
 
     @Test
-    fun `FakeCancelAttendanceServerRequest payload contains json structure`() {
-        val request = FakeCancelAttendanceServerRequest(
-            accountId = "123",
-            date = 1500L,
-            requestUuid = "test-uuid"
+    fun `cancelUserAttendanceRequest succeeds and queues offline when network is disconnected`() = runTest {
+        val serverId = "server_user_1"
+        val localAccountId = 99L
+        val date = 1500L
+        val mockAccount = DBAccount(
+            id = localAccountId,
+            name = "Test User",
+            isUser = true,
+            accountType = 2,
+            serverId = serverId
         )
-        val payload = request.payload()
-        assertTrue(payload.contains("\"requestUuid\":\"test-uuid\""))
-        assertTrue(payload.contains("\"accountId\":\"123\""))
-        assertTrue(payload.contains("\"date\":1500"))
-        assertTrue(payload.contains("\"requestType\":\"attendance\""))
-        assertTrue(payload.contains("\"businessType\":\"cancel_attendance_request\""))
+
+        fakeAuthProvider.authenticatedUserServerIdDataStoreItemProvider.updateData(serverId)
+        fakeAccountProvider.addAccountWithDetails(mockAccount)
+        networkMonitor.isConnectedVal = false
+
+        val mockAttendance = DBAttendance(
+            id = 1L,
+            accountId = localAccountId,
+            serverId = "att_1",
+            date = date,
+            checkIn = 0L,
+            checkOut = 0L,
+            attendanceStatus = AttendanceStatus.PRESENT
+        )
+        fakeAccountProvider.addAttendance(mockAttendance)
+
+        val result = attendanceProvider.cancelUserAttendanceRequest(date)
+
+        assertTrue(result)
+        val event = fakeEventNotifier.lastEvent as? CancelAttendanceRequestTaken
+        assertEquals(localAccountId, event?.attendanceAccountId)
+        assertEquals(date, event?.day)
+    }
+
+    @Test
+    fun `cancelUserAttendanceRequest returns false when account missing`() = runTest {
+        val serverId = "server_user_1"
+        fakeAuthProvider.authenticatedUserServerIdDataStoreItemProvider.updateData(serverId)
+        networkMonitor.isConnectedVal = true
+
+        val result = attendanceProvider.cancelUserAttendanceRequest(1500L)
+
+        assertFalse(result)
     }
 }

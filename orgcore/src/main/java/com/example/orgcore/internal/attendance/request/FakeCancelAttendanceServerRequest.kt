@@ -28,6 +28,9 @@ internal class FakeCancelAttendanceServerRequest(
     private val api: AccountDataApi
         get() = accountDataApi ?: AccountDataApi(SDKComponent.SDKContext.getContext())
 
+    var lastResult: NetworkResult<Attendance>? = null
+        private set
+
     override fun setRequestUuid(uuid: String) {
         requestUuid = uuid
     }
@@ -36,7 +39,7 @@ internal class FakeCancelAttendanceServerRequest(
         if (shouldThrowException) {
             throw RuntimeException("Unexpected server error")
         }
-        return if (responseCode == 200) {
+        val result = if (responseCode == 200) {
             val attendance = api.getAttendanceByDateAndAccountServerId(
                 date = date,
                 accountServerId = accountId
@@ -45,16 +48,17 @@ internal class FakeCancelAttendanceServerRequest(
                     ServerRequestErrorType.UNKNOWN_ERROR,
                     "No attendance found"
                 )
-            NetworkResult.Success(
-                attendance.toAttendance(accountId)
-                    .copy(requestedStatus = AttendanceStatus.NONE)
-            )
+            val successAttendance = attendance.toAttendance(accountId)
+                .copy(requestedStatus = AttendanceStatus.NONE)
+            NetworkResult.Success(successAttendance)
         } else {
             NetworkResult.Error(
                 code = responseCode,
                 message = "Error"
             )
         }
+        lastResult = result
+        return result
     }
 
     override fun payload(): String {

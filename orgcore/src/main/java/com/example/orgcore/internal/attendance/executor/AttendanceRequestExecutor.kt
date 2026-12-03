@@ -9,8 +9,9 @@ import com.example.orgcore.internal.commun.model.ServerRequestErrorType
 import com.example.orgdatabase.public.model.DBAttendance
 
 internal class AttendanceRequestExecutor(
-    private val cancelAttendanceRequestExecutor: (CancelAttendanceRequestConstraints)-> RequestExecutor<DBAttendance, CancelAttendanceRequestConstraints>
-): RequestExecutor<Any, AttendanceRequestConstraints> {
+    private val cancelAttendanceRequestExecutor: (CancelAttendanceRequestConstraints)
+    -> RequestExecutor<DBAttendance, CancelAttendanceRequestConstraints>
+) : RequestExecutor<Any, AttendanceRequestConstraints> {
 
     companion object {
         private const val CLASS_NAME = "AttendanceRequestExecutor"
@@ -24,9 +25,13 @@ internal class AttendanceRequestExecutor(
         )
         return when (constraint) {
             is CancelAttendanceRequestConstraints -> {
-                LoggerHelper.logger.i(TAG, "$CLASS_NAME|execute|routing to cancel attendance request executor")
+                LoggerHelper.logger.i(
+                    TAG,
+                    "$CLASS_NAME|execute|routing to cancel attendance request executor"
+                )
                 cancelAttendanceRequestExecutor(constraint).execute(constraint)
             }
+
             else -> {
                 LoggerHelper.logger.e(
                     TAG,

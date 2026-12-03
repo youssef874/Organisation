@@ -1,0 +1,6 @@
+graph TD
+    Core[Core SDK :orgcore] -->|Calls Public API| API[AccountDataApi & OfflineRequestDataApi]
+    API -->|Delegates to Provider| Prov[AccountProviderImpl & OfflineRequestProviderImpl]
+    Prov -->|Queries DAOs| DAO[AccountDao, AttendanceDao, OfflineRequestDao]
+    DAO -->|Accesses Entities| Entity[AccountEntity, AttendanceEntity, OfflineRequestEntity]
+    Entity -->|Persists to Room| DB[(Room Database)]

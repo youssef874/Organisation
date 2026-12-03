@@ -100,11 +100,11 @@ internal object RequestExecutorProvider {
                 ) as RequestExecutor<Any, AuthenticationRequestConstraint>
             },
             attendanceRequestExecutor = {
-                (getAttendanceExecutorProvider(
+                getAttendanceExecutorProvider(
                     networkMonitor,
                     offlineRequestDataApi,
                     accountDataApi
-                ))
+                )
             }
         )
     }

@@ -1,0 +1,31 @@
+graph TD
+    subgraph Presentation and UI app
+        UI[Compose UI Screens]
+        VM[ViewModels]
+    end
+
+    subgraph Business Logic and SDK orgcore
+        Sync[Synchronizers]
+        Exec[Request Executors]
+        Task[Background Task Queue]
+    end
+
+    subgraph Persistence Layer orgdatabase
+        DataAPI[Data APIs & SPI Providers]
+        RoomDB[(Room Database)]
+    end
+
+    subgraph Logging Layer orglogger
+        Logger[LogManager & Adapters]
+    end
+
+    UI --> VM
+    VM --> Sync
+    VM --> Exec
+    Sync --> DataAPI
+    Exec --> DataAPI
+    Task --> DataAPI
+    DataAPI --> RoomDB
+    VM -.-> Logger
+    Sync -.-> Logger
+    Exec -.-> Logger
