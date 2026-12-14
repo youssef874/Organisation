@@ -19,203 +19,137 @@ val sampleStats = listOf(
 val dummyRecords = mapOf(
     LocalDate.of(2026, 9, 1) to
             AttendanceRecord(
-                1L,
-                1,
-                "Saturday",
-                null,
-                null,
-                AttendanceStatus.Holiday,
-                monthOfYear = 9,
-                year = 2026
+                id = 1L,
+                date = LocalDate.of(2026, 9, 1),
+                status = AttendanceStatus.Holiday
             ),
     LocalDate.of(2026, 9, 2) to
             AttendanceRecord(
-                2L,
-                2,
-                "Sunday",
-                null,
-                null,
-                AttendanceStatus.Holiday,
-                monthOfYear = 9,
-                year = 2026
+                id = 2L,
+                date = LocalDate.of(2026, 9, 2),
+                status = AttendanceStatus.Holiday
             ),
     LocalDate.of(2026, 9, 3) to
             AttendanceRecord(
-                3L,
-                3,
-                "Monday",
-                "09:00",
-                "17:30",
-                AttendanceStatus.Present,
-                monthOfYear = 9,
-                year = 2026
+                id = 3L,
+                date = LocalDate.of(2026, 9, 3),
+                checkIn = "09:00",
+                checkOut = "17:30",
+                status = AttendanceStatus.Present
             ),
     LocalDate.of(2026, 9, 4) to
             AttendanceRecord(
-                4L,
-                4,
-                "Tuesday",
-                "08:55",
-                "18:00",
-                AttendanceStatus.Present,
-                monthOfYear = 9,
-                year = 2026
+                id = 4L,
+                date = LocalDate.of(2026, 9, 4),
+                checkIn = "08:55",
+                checkOut = "18:00",
+                status = AttendanceStatus.Present
             ),
     LocalDate.of(2026, 9, 5) to
             AttendanceRecord(
-                5L,
-                5,
-                "Wednesday",
-                null,
-                null,
-                AttendanceStatus.Absent,
-                monthOfYear = 9,
-                year = 2026
+                id = 5L,
+                date = LocalDate.of(2026, 9, 5),
+                status = AttendanceStatus.Absent
             ),
     LocalDate.of(2026, 9, 6) to
             AttendanceRecord(
-                6L,
-                6,
-                "Thursday",
-                "09:10",
-                null,
-                AttendanceStatus.PartialLeave,
-                "Doctor Appointment",
-                monthOfYear = 9,
-                year = 2026
+                id = 6L,
+                date = LocalDate.of(2026, 9, 6),
+                checkIn = "09:10",
+                checkOut = null,
+                status = AttendanceStatus.PaidPartialLeave,
+                requestReason = "Doctor Appointment"
     ),
     LocalDate.of(2026, 9, 7) to AttendanceRecord(
-        7L,
-        7,
-        "Friday",
-        null,
-        null,
-        AttendanceStatus.None,
-        "Vacation Request",
-        monthOfYear = 9,
-        year = 2026
+        id = 7L,
+        date = LocalDate.of(2026, 9, 7),
+        status = AttendanceStatus.None,
+        requestReason = "Vacation Request"
     ),
     LocalDate.of(2026, 9, 8) to
             AttendanceRecord(
-                8L,
-                8,
-                "Saturday",
-                null,
-                null,
-                AttendanceStatus.Holiday,
-                monthOfYear = 9,
-                year = 2026
+                id = 8L,
+                date = LocalDate.of(2026, 9, 8),
+                status = AttendanceStatus.Holiday
             ),
     LocalDate.of(2026, 9, 9) to
             AttendanceRecord(
-                9L,
-                9,
-                "Sunday",
-                null,
-                null,
-                AttendanceStatus.Holiday,
-                monthOfYear = 9,
-                year = 2026
+                id = 9L,
+                date = LocalDate.of(2026, 9, 9),
+                status = AttendanceStatus.Holiday
             ),
     LocalDate.of(2026, 9, 10) to
             AttendanceRecord(
-                10L,
-                10,
-                "Monday",
-                "08:45",
-                "17:15",
-                AttendanceStatus.Present,
-                monthOfYear = 9,
-                year = 2026
+                id = 10L,
+                date = LocalDate.of(2026, 9, 10),
+                checkIn = "08:45",
+                checkOut = "17:15",
+                status = AttendanceStatus.Present
             ),
     LocalDate.of(2026, 9, 11) to
             AttendanceRecord(
-                11L,
-                11,
-                "Tuesday",
-                "09:00",
-                "17:30",
-                AttendanceStatus.Present,
-                monthOfYear = 9,
-                year = 2026
+                id = 11L,
+                date = LocalDate.of(2026, 9, 11),
+                checkIn = "09:00",
+                checkOut = "17:30",
+                status = AttendanceStatus.Present
             ),
     LocalDate.of(2026, 9, 24) to
             AttendanceRecord(
                 id = 24L,
-                dayOfMonth = 24,
-                dayOfWeek = "Monday",
+                date = LocalDate.of(2026, 9, 24),
                 checkIn = "09:00",
                 checkOut = "17:30",
-                status = AttendanceStatus.Present,
-                monthOfYear = 9,
-                year = 2026
+                status = AttendanceStatus.Present
             ),
     LocalDate.of(2026,9,25) to
             AttendanceRecord(
                 id = 25L,
-                dayOfMonth = 25,
-                dayOfWeek = "Tuesday",
+                date = LocalDate.of(2026, 9, 25),
                 checkIn = "08:55",
                 checkOut = "18:00",
-                status = AttendanceStatus.Present,
-                monthOfYear = 9,
-                year = 2026
+                status = AttendanceStatus.Present
             ),
     LocalDate.of(2026,9,26) to
             AttendanceRecord(
                 id = 26L,
-                dayOfMonth = 26,
-                dayOfWeek = "Wednesday",
+                date = LocalDate.of(2026, 9, 26),
                 checkIn = null,
                 checkOut = null,
-                status = AttendanceStatus.Absent,
-                monthOfYear = 9,
-                year = 2026
+                status = AttendanceStatus.Absent
             ),
     LocalDate.of(2026,9,27) to
             AttendanceRecord(
                 id = 27L,
-                dayOfMonth = 27,
-                dayOfWeek = "Thursday",
+                date = LocalDate.of(2026, 9, 27),
                 checkIn = "09:10",
                 checkOut = null,
-                status = AttendanceStatus.PartialLeave,
-                requestReason = "Family Event",
-                monthOfYear = 9,
-                year = 2026
+                status = AttendanceStatus.PaidPartialLeave,
+                requestReason = "Family Event"
             ),
     LocalDate.of(2026,9,28) to
             AttendanceRecord(
                 id = 28L,
-                dayOfMonth = 28,
-                dayOfWeek = "Friday",
+                date = LocalDate.of(2026, 9, 28),
                 checkIn = null,
                 checkOut = null,
                 status = AttendanceStatus.None,
-                requestReason = "Personal Leave",
-                monthOfYear = 9,
-                year = 2026
+                requestReason = "Personal Leave"
             ),
     LocalDate.of(2026,9,29) to
             AttendanceRecord(
                 id = 29L,
-                dayOfMonth = 29,
-                dayOfWeek = "Saturday",
+                date = LocalDate.of(2026, 9, 29),
                 checkIn = null,
                 checkOut = null,
-                status = AttendanceStatus.Holiday,
-                monthOfYear = 9,
-                year = 2026
+                status = AttendanceStatus.Holiday
             ),
     LocalDate.of(2026,9,30) to
             AttendanceRecord(
                 id = 30L,
-                dayOfMonth = 30,
-                dayOfWeek = "Sunday",
+                date = LocalDate.of(2026, 9, 30),
                 checkIn = null,
                 checkOut = null,
-                status = AttendanceStatus.Holiday,
-                monthOfYear = 9,
-                year = 2026
+                status = AttendanceStatus.Holiday
             )
 )

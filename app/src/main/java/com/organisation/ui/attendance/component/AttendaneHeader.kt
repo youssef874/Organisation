@@ -35,11 +35,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.organisation.OrganisationPreviews
 import com.organisation.R
-import com.organisation.domaine.attendance.model.AttendanceStatus
 import com.organisation.domaine.attendance.sampleStats
-import com.organisation.ui.attendance.getLabelAndColor
 import com.organisation.ui.attendance.model.AttendanceStat
 import com.organisation.ui.attendance.model.AttendanceTestTags
+import com.organisation.ui.attendance.model.AttendanceUiState
 import com.organisation.ui.common.shimmerEffect
 import com.organisation.ui.theme.AppCardSurfaceColorDark
 import com.organisation.ui.theme.AppPrimaryColor
@@ -67,7 +66,7 @@ fun AttendanceStatCard(
     isLoading: Boolean = false,
     isCompact: Boolean = false,
     stat: AttendanceStat,
-    onStatCardClicked: (AttendanceStatus) -> Unit
+    onStatCardClicked: (AttendanceUiState) -> Unit
 ) {
     val isDarkMode = isSystemInDarkTheme()
     Card(
@@ -137,7 +136,7 @@ fun AttendanceStatsRow(
     isLoading: StateFlow<Boolean> ,
     isCompact: Boolean = false,
     stats: StateFlow<List<AttendanceStat>>,
-    onStatCardClicked: (AttendanceStatus) -> Unit
+    onStatCardClicked: (AttendanceUiState) -> Unit
 ) {
     Row(
         modifier = modifier
@@ -147,7 +146,10 @@ fun AttendanceStatsRow(
     ) {
         stats.collectAsStateWithLifecycle().value.forEach { stat ->
             AttendanceStatCard(
-                stat = stat.getLabelAndColor(),
+                stat = stat.copy(
+                    valueColor = stat.attendanceStatus.color,
+                    label = stringResource(stat.attendanceStatus.stringRes)
+                ),
                 modifier = Modifier.weight(1f),
                 isLoading = isLoading.collectAsStateWithLifecycle().value,
                 isCompact = isCompact,
@@ -162,7 +164,7 @@ fun AttendanceHeaderWithStats(
     modifier: Modifier = Modifier,
     isLoading: StateFlow<Boolean> = MutableStateFlow(false),
     stats: StateFlow<List<AttendanceStat>>,
-    onStatCardClicked: (AttendanceStatus) -> Unit
+    onStatCardClicked: (AttendanceUiState) -> Unit
 ) {
     Column(
         modifier = modifier
@@ -189,7 +191,7 @@ fun HorizontalAttendanceHeaderWithStats(
     modifier: Modifier = Modifier,
     isLoading: StateFlow<Boolean> = MutableStateFlow(false),
     stats: StateFlow<List<AttendanceStat>>,
-    onStatCardClicked: (AttendanceStatus) -> Unit
+    onStatCardClicked: (AttendanceUiState) -> Unit
 ) {
     Row(
         modifier = modifier

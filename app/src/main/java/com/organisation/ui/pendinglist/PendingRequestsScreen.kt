@@ -34,8 +34,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.organisation.OrganisationPreviews
 import com.organisation.R
 import com.organisation.domaine.attendance.dummyRecords
-import com.organisation.domaine.attendance.model.AttendanceRecord
 import com.organisation.domaine.attendance.model.AttendanceStatus
+import com.organisation.ui.attendance.model.AttendanceDayRecordUiState
+import com.organisation.ui.attendance.toAttendanceDayRecordUiStates
 import com.organisation.ui.pendinglist.component.AttendanceRequestList
 import com.organisation.ui.theme.AppBackground
 import com.organisation.ui.theme.AppBackgroundDark
@@ -48,7 +49,7 @@ import kotlinx.coroutines.flow.StateFlow
 fun PendingRequestsScreen(
     modifier: Modifier = Modifier,
     isLoading: StateFlow<Boolean>,
-    pendingRequests: StateFlow<List<AttendanceRecord>>,
+    pendingRequests: StateFlow<List<AttendanceDayRecordUiState>>,
     onBackClick: () -> Unit
 ) {
     val isDarkMode = isSystemInDarkTheme()
@@ -135,8 +136,8 @@ fun PendingRequestsEmptyState() {
 fun PendingRequestsScreenPreview() {
     val loading = remember { MutableStateFlow(false) }
     val requests = remember {
-        MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }
-            .map { it.value })
+        MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.PaidLeave || it.value.status == AttendanceStatus.UnpaidLeave }
+            .values.toList().toAttendanceDayRecordUiStates())
     }
 
     OrganisationTheme {
@@ -152,7 +153,7 @@ fun PendingRequestsScreenPreview() {
 @Composable
 fun PendingRequestsScreenLoadingPreview() {
     val loading = remember { MutableStateFlow(true) }
-    val requests = remember { MutableStateFlow(emptyList<AttendanceRecord>()) }
+    val requests = remember { MutableStateFlow(emptyList<AttendanceDayRecordUiState>()) }
 
     OrganisationTheme {
         PendingRequestsScreen(
@@ -167,7 +168,7 @@ fun PendingRequestsScreenLoadingPreview() {
 @Composable
 fun PendingRequestsScreenEmptyPreview() {
     val loading = remember { MutableStateFlow(false) }
-    val requests = remember { MutableStateFlow(emptyList<AttendanceRecord>()) }
+    val requests = remember { MutableStateFlow(emptyList<AttendanceDayRecordUiState>()) }
 
     OrganisationTheme {
         PendingRequestsScreen(

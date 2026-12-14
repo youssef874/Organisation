@@ -1,22 +1,18 @@
 package com.organisation.ui.common.components
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonElevation
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import com.organisation.OrganisationPreviews
-import com.organisation.ui.theme.AppBackground
-import com.organisation.ui.theme.AppBackgroundDark
-import com.organisation.ui.theme.AppButtonColor
-import com.organisation.ui.theme.AppButtonColorDark
 import com.organisation.ui.theme.OrganisationTheme
 
 @Composable
@@ -24,9 +20,9 @@ fun OrgPrimaryButton(
     modifier: Modifier = Modifier,
     isButtonEnabled: Boolean = true,
     shape: Shape = ButtonDefaults.shape,
-    colors: ButtonColors = ButtonDefaults.buttonColors().copy(
-        containerColor = if (!isSystemInDarkTheme()) AppButtonColor else AppButtonColorDark,
-        contentColor = if (!isSystemInDarkTheme()) AppBackground else AppBackgroundDark
+    colors: ButtonColors = ButtonDefaults.buttonColors(
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary
     ),
     elevation: ButtonElevation? = ButtonDefaults.buttonElevation(),
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
@@ -42,17 +38,16 @@ fun OrgPrimaryButton(
         colors = colors,
         elevation = elevation,
         contentPadding = contentPadding
-
     )
 }
 
 @Composable
 fun OrgOutlineButton(
-    modifier: Modifier = Modifier, isButtonEnabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    isButtonEnabled: Boolean = true,
     shape: Shape = ButtonDefaults.shape,
-    colors: ButtonColors = ButtonDefaults.buttonColors().copy(
-        containerColor = if (!isSystemInDarkTheme()) AppBackground else AppBackgroundDark,
-        contentColor = if (!isSystemInDarkTheme()) AppButtonColor else AppButtonColorDark
+    colors: ButtonColors = ButtonDefaults.outlinedButtonColors(
+        contentColor = MaterialTheme.colorScheme.primary
     ),
     elevation: ButtonElevation? = ButtonDefaults.buttonElevation(),
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,

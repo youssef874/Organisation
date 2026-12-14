@@ -4,9 +4,9 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.organisation.domaine.attendance.FakeAttendanceRepository
-import com.organisation.domaine.attendance.model.AttendanceRecord
-import com.organisation.domaine.attendance.model.AttendanceStatus
+import com.organisation.ui.attendance.model.AttendanceDayRecordUiState
 import com.organisation.ui.attendance.model.AttendanceEvent
+import com.organisation.ui.attendance.model.AttendanceUiState
 import com.organisation.ui.attendance.model.CalenderDisplayMode
 import com.organisation.ui.attendance.viewmodel.AttendanceViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,21 +42,18 @@ class AttendanceViewModelTest {
     fun initialState_selectedDayRepresentsCurrentDay() = runTest {
         val today = LocalDate.now()
         val selected = viewModel.selectedDay.value
-        assertEquals(today.year, selected.year)
-        assertEquals(today.monthValue, selected.monthOfYear)
-        assertEquals(today.dayOfMonth, selected.dayOfMonth)
+        assertEquals(today.year, selected.date.year)
+        assertEquals(today.monthValue, selected.date.monthValue)
+        assertEquals(today.dayOfMonth, selected.date.dayOfMonth)
     }
 
     @Test
     fun selectingNewDay_updatesSelectedDay() = runTest {
         val newDate = LocalDate.now().plusDays(1)
-        val newRecord = AttendanceRecord(
+        val newRecord = AttendanceDayRecordUiState(
             id = 1L,
-            dayOfMonth = newDate.dayOfMonth,
-            dayOfWeek = newDate.dayOfWeek.name,
-            monthOfYear = newDate.monthValue,
-            year = newDate.year,
-            status = AttendanceStatus.Present
+            date = newDate,
+            status = AttendanceUiState.Present
         )
 
         viewModel.onEvent(AttendanceEvent.NewDaySelected(newRecord))
@@ -69,13 +66,10 @@ class AttendanceViewModelTest {
     @Test
     fun isRequestButtonVisible_isTrue_forFutureOrTodayDateWithNormalStatus() = runTest {
         val today = LocalDate.now()
-        val todayRecord = AttendanceRecord(
+        val todayRecord = AttendanceDayRecordUiState(
             id = 2L,
-            dayOfMonth = today.dayOfMonth,
-            dayOfWeek = today.dayOfWeek.name,
-            monthOfYear = today.monthValue,
-            year = today.year,
-            status = AttendanceStatus.None
+            date = today,
+            status = AttendanceUiState.None
         )
 
         viewModel.onEvent(AttendanceEvent.NewDaySelected(todayRecord))
@@ -85,13 +79,10 @@ class AttendanceViewModelTest {
         assertTrue(visible)
 
         val futureDate = LocalDate.now().plusDays(1)
-        val futureRecord = AttendanceRecord(
+        val futureRecord = AttendanceDayRecordUiState(
             id = 3L,
-            dayOfMonth = futureDate.dayOfMonth,
-            dayOfWeek = futureDate.dayOfWeek.name,
-            monthOfYear = futureDate.monthValue,
-            year = futureDate.year,
-            status = AttendanceStatus.None
+            date = futureDate,
+            status = AttendanceUiState.None
         )
 
         viewModel.onEvent(AttendanceEvent.NewDaySelected(futureRecord))
@@ -104,13 +95,10 @@ class AttendanceViewModelTest {
     @Test
     fun isRequestButtonVisible_isFalse_forPastDate() = runTest {
         val pastDate = LocalDate.now().minusDays(1)
-        val record = AttendanceRecord(
+        val record = AttendanceDayRecordUiState(
             id = 4L,
-            dayOfMonth = pastDate.dayOfMonth,
-            dayOfWeek = pastDate.dayOfWeek.name,
-            monthOfYear = pastDate.monthValue,
-            year = pastDate.year,
-            status = AttendanceStatus.None
+            date = pastDate,
+            status = AttendanceUiState.None
         )
 
         viewModel.onEvent(AttendanceEvent.NewDaySelected(record))
@@ -123,13 +111,10 @@ class AttendanceViewModelTest {
     @Test
     fun isRequestButtonVisible_isFalse_forHolidayOrWeekend() = runTest {
         val today = LocalDate.now()
-        val holidayRecord = AttendanceRecord(
+        val holidayRecord = AttendanceDayRecordUiState(
             id = 5L,
-            dayOfMonth = today.dayOfMonth,
-            dayOfWeek = today.dayOfWeek.name,
-            monthOfYear = today.monthValue,
-            year = today.year,
-            status = AttendanceStatus.Holiday
+            date = today,
+            status = AttendanceUiState.Holiday
         )
 
         viewModel.onEvent(AttendanceEvent.NewDaySelected(holidayRecord))
@@ -138,13 +123,10 @@ class AttendanceViewModelTest {
 
         assertFalse(isVisible)
 
-        val weekendRecord = AttendanceRecord(
+        val weekendRecord = AttendanceDayRecordUiState(
             id = 6L,
-            dayOfMonth = today.dayOfMonth,
-            dayOfWeek = today.dayOfWeek.name,
-            monthOfYear = today.monthValue,
-            year = today.year,
-            status = AttendanceStatus.Weekend
+            date = today,
+            status = AttendanceUiState.Weekend
         )
 
         viewModel.onEvent(AttendanceEvent.NewDaySelected(weekendRecord))
@@ -159,10 +141,10 @@ class AttendanceViewModelTest {
         val stats = viewModel.attendingStats.first { it.isNotEmpty() }
         assertEquals(4, stats.size)
 
-        val presentStat = stats.find { it.attendanceStatus == AttendanceStatus.Present }
-        val absentStat = stats.find { it.attendanceStatus == AttendanceStatus.Absent }
-        val leaveStat = stats.find { it.attendanceStatus == AttendanceStatus.Leave }
-        val inProgressStat = stats.find { it.attendanceStatus == AttendanceStatus.InProgress }
+        val presentStat = stats.find { it.attendanceStatus == AttendanceUiState.Present }
+        val absentStat = stats.find { it.attendanceStatus == AttendanceUiState.Absent }
+        val leaveStat = stats.find { it.attendanceStatus == AttendanceUiState.PaidLeave }
+        val inProgressStat = stats.find { it.attendanceStatus == AttendanceUiState.InProgress }
 
         assertEquals("12", presentStat?.value)
         assertEquals("2", absentStat?.value)
@@ -183,8 +165,8 @@ class AttendanceViewModelTest {
         val stats = viewModel.attendingStats.first { list ->
             list.isNotEmpty() && list.all { it.value == "0" }
         }
-        val presentStat = stats.find { it.attendanceStatus == AttendanceStatus.Present }
-        val absentStat = stats.find { it.attendanceStatus == AttendanceStatus.Absent }
+        val presentStat = stats.find { it.attendanceStatus == AttendanceUiState.Present }
+        val absentStat = stats.find { it.attendanceStatus == AttendanceUiState.Absent }
 
         assertEquals("0", presentStat?.value)
         assertEquals("0", absentStat?.value)
@@ -207,7 +189,7 @@ class AttendanceViewModelTest {
         val stats = viewModel.attendingStats.first { list ->
             list.isNotEmpty() && list.all { it.value == "0" }
         }
-        val presentStat = stats.find { it.attendanceStatus == AttendanceStatus.Present }
+        val presentStat = stats.find { it.attendanceStatus == AttendanceUiState.Present }
         assertEquals("0", presentStat?.value)
         assertFalse(viewModel.isHeaderStatsLoading.value)
     }
@@ -309,7 +291,7 @@ class AttendanceViewModelTest {
                 assertEquals(cachedRecord, record)
             } else {
                 // If repository has no record for this date, ViewModel fills default with None status
-                assertEquals(AttendanceStatus.None, record?.status)
+                assertEquals(AttendanceUiState.None, record?.status)
             }
             d = d.plusDays(1)
         }
@@ -338,13 +320,10 @@ class AttendanceViewModelTest {
     @Test
     fun selectingDayOutsideVisibleRange_updatesViewportStartToContainSelectedDay() = runTest(UnconfinedTestDispatcher()) {
         val nextMonthDate = LocalDate.now().plusMonths(2).withDayOfMonth(15)
-        val record = AttendanceRecord(
+        val record = AttendanceDayRecordUiState(
             id = 7L,
-            dayOfMonth = nextMonthDate.dayOfMonth,
-            dayOfWeek = nextMonthDate.dayOfWeek.name,
-            monthOfYear = nextMonthDate.monthValue,
-            year = nextMonthDate.year,
-            status = AttendanceStatus.Present
+            date = nextMonthDate,
+            status = AttendanceUiState.Present
         )
 
         viewModel.onEvent(AttendanceEvent.NewDaySelected(record))

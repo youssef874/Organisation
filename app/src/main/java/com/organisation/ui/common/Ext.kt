@@ -18,14 +18,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntSize
-import com.organisation.R
-import com.organisation.domaine.attendance.model.AttendanceStatus
-import com.organisation.ui.theme.AppAbsentColor
-import com.organisation.ui.theme.AppLeaveColor
-import com.organisation.ui.theme.AppNoneColor
-import com.organisation.ui.theme.AppPartialLeaveColor
-import com.organisation.ui.theme.AppPresentColor
-import com.organisation.ui.theme.AppWeekendColor
+import com.organisation.ui.attendance.model.AttendanceDayRecordUiState
+import com.organisation.ui.common.components.model.CalendarEvent
+import java.time.LocalDate
 
 fun Modifier.shimmerEffect(): Modifier = composed {
     var size by remember {
@@ -77,29 +72,25 @@ fun Modifier.blinkEffect(
     }
 }
 
-fun AttendanceStatus.getColor(): Color {
-    return when (this) {
-        AttendanceStatus.Present -> AppPresentColor
-        AttendanceStatus.Absent -> AppAbsentColor
-        AttendanceStatus.Leave -> AppLeaveColor
-        AttendanceStatus.PartialLeave -> AppPartialLeaveColor
-        AttendanceStatus.Holiday,
-        AttendanceStatus.PersonalHoliday,
-        AttendanceStatus.Weekend -> AppWeekendColor
-        else -> AppNoneColor
-    }
-}
+/**
+ * Maps an attendance day record to the generic [CalendarEvent] used by the
+ * common calendar components ([com.organisation.ui.common.components.CommonCalendarWidget]
+ * and [com.organisation.ui.common.components.CommonWeeklyCalendarWidget]).
+ *
+ * All rendering decisions are defined by `AttendanceUiState` itself: event
+ * statuses inherit a translucent container tint and the status colour as
+ * the event (text/dot) colour; container-only statuses (Holiday,
+ * PersonalHoliday, Weekend, None) override both to a full-strength
+ * container with `eventColor = null`, so the common day item shows no
+ * indicator dot (it only draws a dot when the event colour is set) and
+ * the text falls back to the theme's on-surface colour.
+ */
+fun AttendanceDayRecordUiState.toCalendarEvent(): CalendarEvent = CalendarEvent(
+    localDate = date,
+    containerColor = status.containerColor,
+    eventColor = status.eventColor,
+    isEnable = enable
+)
 
-fun AttendanceStatus.getStringResId(): Int {
-    return when (this) {
-        AttendanceStatus.Present -> R.string.status_present
-        AttendanceStatus.Absent -> R.string.status_absent
-        AttendanceStatus.Leave -> R.string.status_leave
-        AttendanceStatus.PartialLeave -> R.string.status_partial_leave
-        AttendanceStatus.Holiday -> R.string.status_holiday
-        AttendanceStatus.PersonalHoliday-> R.string.status_personal_holiday
-        AttendanceStatus.Weekend -> R.string.status_weekend
-        AttendanceStatus.None -> R.string.status_none
-        AttendanceStatus.InProgress -> R.string.status_in_progress
-    }
-}
+fun Map<LocalDate, AttendanceDayRecordUiState>.toCalendarEvents(): Map<LocalDate, CalendarEvent> =
+    mapValues { (_, record) -> record.toCalendarEvent() }

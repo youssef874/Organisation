@@ -27,15 +27,12 @@ fun OrgAttendance.toAttendanceRecord(
 
     return AttendanceRecord(
         id = id,
-        dayOfMonth = localDate.dayOfMonth,
-        dayOfWeek = localDate.dayOfWeek.name,
+        date = localDate,
         checkIn = formatTimestampToTime(checkIn, zoneId),
         checkOut = formatTimestampToTime(checkOut, zoneId),
         status = attendanceStatus.toDomainAttendanceStatus(),
         requestedStatus = requestedStatus?.toDomainAttendanceStatus(),
-        requestReason = null,
-        monthOfYear = localDate.monthValue,
-        year = localDate.year,
+        requestReason = null
     )
 }
 
@@ -83,12 +80,10 @@ fun String?.toDomainAttendanceStatus(): AttendanceStatus = when (this?.lowercase
     CoreAttendanceStatus.HOLIDAY -> AttendanceStatus.Holiday
     CoreAttendanceStatus.PERSONAL_HOLIDAY -> AttendanceStatus.PersonalHoliday
     CoreAttendanceStatus.WEEKEND -> AttendanceStatus.Weekend
-    CoreAttendanceStatus.PAID_LEAVE,
-    CoreAttendanceStatus.UNPAID_LEAVE,
-    -> AttendanceStatus.Leave
-    CoreAttendanceStatus.PAID_PARTIAL_LEAVE,
-    CoreAttendanceStatus.UNPAID_PARTIAL_LEAVE,
-    -> AttendanceStatus.PartialLeave
+    CoreAttendanceStatus.PAID_LEAVE -> AttendanceStatus.PaidLeave
+    CoreAttendanceStatus.UNPAID_LEAVE -> AttendanceStatus.UnpaidLeave
+    CoreAttendanceStatus.PAID_PARTIAL_LEAVE -> AttendanceStatus.PaidPartialLeave
+    CoreAttendanceStatus.UNPAID_PARTIAL_LEAVE -> AttendanceStatus.UnpaidPartialLeave
     CoreAttendanceStatus.NONE -> AttendanceStatus.None
     else -> AttendanceStatus.None
 }
@@ -99,8 +94,10 @@ fun String?.toDomainAttendanceStatus(): AttendanceStatus = when (this?.lowercase
 fun AttendanceStatus.toCoreAttendanceStatus(): String = when (this) {
     AttendanceStatus.Present -> CoreAttendanceStatus.PRESENT
     AttendanceStatus.Absent -> CoreAttendanceStatus.ABSENT
-    AttendanceStatus.Leave -> CoreAttendanceStatus.PAID_LEAVE
-    AttendanceStatus.PartialLeave -> CoreAttendanceStatus.PAID_PARTIAL_LEAVE
+    AttendanceStatus.PaidLeave -> CoreAttendanceStatus.PAID_LEAVE
+    AttendanceStatus.UnpaidLeave -> CoreAttendanceStatus.PAID_LEAVE
+    AttendanceStatus.PaidPartialLeave -> CoreAttendanceStatus.PAID_PARTIAL_LEAVE
+    AttendanceStatus.UnpaidPartialLeave -> CoreAttendanceStatus.PAID_PARTIAL_LEAVE
     AttendanceStatus.Holiday -> CoreAttendanceStatus.HOLIDAY
     AttendanceStatus.PersonalHoliday -> CoreAttendanceStatus.PERSONAL_HOLIDAY
     AttendanceStatus.InProgress -> CoreAttendanceStatus.IN_PROGRESS

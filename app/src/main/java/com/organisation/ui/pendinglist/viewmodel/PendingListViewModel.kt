@@ -1,7 +1,7 @@
 package com.organisation.ui.pendinglist.viewmodel
 
 import android.app.Application
-import com.organisation.domaine.attendance.model.AttendanceRecord
+import com.organisation.ui.attendance.model.AttendanceDayRecordUiState
 import com.organisation.ui.common.viewmodel.BaseViewModel
 import com.organisation.ui.pendinglist.model.PendingListUiEvents
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,8 +20,8 @@ class PendingListViewModel @Inject constructor(
         private const val TAG = "ATTENDANCE"
     }
 
-    private val _pendingList = MutableStateFlow<List<AttendanceRecord>>(emptyList())
-    val pendingList: StateFlow<List<AttendanceRecord>> = _pendingList.asStateFlow()
+    private val _pendingList = MutableStateFlow<List<AttendanceDayRecordUiState>>(emptyList())
+    val pendingList: StateFlow<List<AttendanceDayRecordUiState>> = _pendingList.asStateFlow()
 
     override fun handleEvent(event: PendingListUiEvents) {
 

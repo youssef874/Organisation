@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.orgdatabase"
+    namespace = "com.organisation.orgdatabase"
     compileSdk = 37
 
     defaultConfig {

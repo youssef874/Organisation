@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.orgcore"
+    namespace = "com.organisation.orgcore"
     compileSdk = 37
 
     defaultConfig {

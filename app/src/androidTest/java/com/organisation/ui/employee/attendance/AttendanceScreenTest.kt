@@ -12,6 +12,8 @@ import com.organisation.domaine.attendance.sampleStats
 import com.organisation.ui.attendance.AttendanceScreenContent
 import com.organisation.ui.attendance.model.AttendanceTestTags
 import com.organisation.ui.attendance.model.DateRange
+import com.organisation.ui.attendance.toAttendanceDayRecordUiState
+import com.organisation.ui.attendance.toAttendanceDayRecordUiStates
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
@@ -33,8 +35,8 @@ class AttendanceScreenTest {
         val stats = MutableStateFlow(sampleStats)
         val selectedDay = MutableStateFlow(dummyRecords.getValue(
             LocalDate.of(2026, 9, 2)
-        ))
-        val records = MutableStateFlow(dummyRecords)
+        ).toAttendanceDayRecordUiState())
+        val records = MutableStateFlow(dummyRecords.toAttendanceDayRecordUiStates())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -84,8 +86,8 @@ class AttendanceScreenTest {
         val stats = MutableStateFlow(sampleStats)
         val selectedDay = MutableStateFlow(dummyRecords.getValue(
             LocalDate.of(2026, 9, 2)
-        ))
-        val records = MutableStateFlow(dummyRecords)
+        ).toAttendanceDayRecordUiState())
+        val records = MutableStateFlow(dummyRecords.toAttendanceDayRecordUiStates())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -135,8 +137,8 @@ class AttendanceScreenTest {
         val stats = MutableStateFlow(sampleStats)
         val selectedDay = MutableStateFlow(dummyRecords.getValue(
             LocalDate.of(2026, 9, 2)
-        ))
-        val records = MutableStateFlow(dummyRecords)
+        ).toAttendanceDayRecordUiState())
+        val records = MutableStateFlow(dummyRecords.toAttendanceDayRecordUiStates())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)

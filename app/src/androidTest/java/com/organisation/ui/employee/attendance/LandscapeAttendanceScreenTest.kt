@@ -8,7 +8,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -17,12 +16,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.organisation.domaine.attendance.dummyRecords
-import com.organisation.domaine.attendance.model.AttendanceRecord
-import com.organisation.domaine.attendance.model.AttendanceStatus
 import com.organisation.domaine.attendance.sampleStats
 import com.organisation.ui.attendance.LandscapeAttendanceScreenContent
+import com.organisation.ui.attendance.model.AttendanceDayRecordUiState
 import com.organisation.ui.attendance.model.AttendanceTestTags
+import com.organisation.ui.attendance.model.AttendanceUiState
 import com.organisation.ui.attendance.model.DateRange
+import com.organisation.ui.attendance.model.toUiState
+import com.organisation.ui.attendance.toAttendanceDayRecordUiState
+import com.organisation.ui.attendance.toAttendanceDayRecordUiStates
+import com.organisation.ui.common.components.CommonCalendarTestTags
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import org.junit.After
@@ -54,13 +57,13 @@ class LandscapeAttendanceScreenTest {
         uiDevice.setOrientationNatural()
     }
 
-    private val weeklyCalendarWidget get() = rule.onNodeWithTag(AttendanceTestTags.WEEKLY_CALENDAR_WIDGET)
+    private val weeklyCalendarWidget get() = rule.onNodeWithTag(CommonCalendarTestTags.WEEKLY_CALENDAR_WIDGET)
     private val attendanceHeader get() = rule.onNodeWithTag(AttendanceTestTags.ATTENDANCE_HEADER)
-    private val previousWeekButton get() = rule.onNode(hasTestTag(AttendanceTestTags.PREVIOUS_WEEK_BUTTON) and hasClickAction(), useUnmergedTree = true)
-    private val nextWeekButton get() = rule.onNode(hasTestTag(AttendanceTestTags.NEXT_WEEK_BUTTON) and hasClickAction(), useUnmergedTree = true)
+    private val previousWeekButton get() = rule.onNode(hasTestTag(CommonCalendarTestTags.PREVIOUS_WEEK_BUTTON) and hasClickAction(), useUnmergedTree = true)
+    private val nextWeekButton get() = rule.onNode(hasTestTag(CommonCalendarTestTags.NEXT_WEEK_BUTTON) and hasClickAction(), useUnmergedTree = true)
     private val requestOffButton get() = rule.onNodeWithTag(AttendanceTestTags.REQUEST_OFF_BUTTON)
     private val cancelRequestButton get() = rule.onNodeWithTag(AttendanceTestTags.CANCEL_REQUEST_BUTTON)
-    private val weeklyCalendarLoadingIndicator get() = rule.onNodeWithTag(AttendanceTestTags.WEEKLY_CALENDAR_LOADING_INDICATOR)
+    private val weeklyCalendarLoadingIndicator get() = rule.onNodeWithTag(CommonCalendarTestTags.WEEKLY_CALENDAR_LOADING_INDICATOR)
 
     private val actionButton get() = rule.onNodeWithTag(AttendanceTestTags.ACTION_BUTTONS)
     private val selectedDateData get() = rule.onNodeWithTag(AttendanceTestTags.SELECTED_DATE_DATA)
@@ -73,8 +76,8 @@ class LandscapeAttendanceScreenTest {
         val stats = MutableStateFlow(sampleStats)
         val selectedDay = MutableStateFlow(dummyRecords.getValue(
             LocalDate.of(2026, 9, 2)
-        ))
-        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }.values.toList())
+        ).toAttendanceDayRecordUiState())
+        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status.toUiState().actions == AttendanceUiState.AttendanceActions.CANCEL_LEAVE_LEAVE }.values.toList().toAttendanceDayRecordUiStates())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -121,8 +124,8 @@ class LandscapeAttendanceScreenTest {
         val stats = MutableStateFlow(sampleStats)
         val selectedDay = MutableStateFlow(dummyRecords.getValue(
             LocalDate.of(2026, 9, 2)
-        ))
-        val pendingRequests = MutableStateFlow(emptyList<AttendanceRecord>())
+        ).toAttendanceDayRecordUiState())
+        val pendingRequests = MutableStateFlow(emptyList<AttendanceDayRecordUiState>())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(true)
         val isCalendarLoading = MutableStateFlow(true)
@@ -166,8 +169,8 @@ class LandscapeAttendanceScreenTest {
         val stats = MutableStateFlow(sampleStats)
         val selectedDay = MutableStateFlow(dummyRecords.getValue(
             LocalDate.of(2026, 9, 2)
-        ))
-        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }.values.toList())
+        ).toAttendanceDayRecordUiState())
+        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status.toUiState().actions == AttendanceUiState.AttendanceActions.CANCEL_LEAVE_LEAVE }.values.toList().toAttendanceDayRecordUiStates())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -213,7 +216,7 @@ class LandscapeAttendanceScreenTest {
             }
         }
 
-        val weekText = rule.onNodeWithTag(AttendanceTestTags.CALENDAR_WEEK_TEXT)
+        val weekText = rule.onNodeWithTag(CommonCalendarTestTags.CALENDAR_WEEK_TEXT)
         val startFormatter = DateTimeFormatter.ofPattern("dd/MM")
         val endFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
@@ -235,8 +238,8 @@ class LandscapeAttendanceScreenTest {
         val stats = MutableStateFlow(sampleStats)
         val selectedDay = MutableStateFlow(dummyRecords.getValue(
             LocalDate.of(2026, 9, 2)
-        ))
-        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }.values.toList())
+        ).toAttendanceDayRecordUiState())
+        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status.toUiState().actions == AttendanceUiState.AttendanceActions.CANCEL_LEAVE_LEAVE }.values.toList().toAttendanceDayRecordUiStates())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -282,8 +285,8 @@ class LandscapeAttendanceScreenTest {
         val stats = MutableStateFlow(sampleStats)
         val selectedDay = MutableStateFlow(dummyRecords.getValue(
             LocalDate.of(2026, 9, 7)
-        )) // Pending
-        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }.values.toList())
+        ).toAttendanceDayRecordUiState()) // Pending
+        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status.toUiState().actions == AttendanceUiState.AttendanceActions.CANCEL_LEAVE_LEAVE }.values.toList().toAttendanceDayRecordUiStates())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -328,8 +331,8 @@ class LandscapeAttendanceScreenTest {
         val stats = MutableStateFlow(sampleStats)
         val selectedDay = MutableStateFlow(dummyRecords.getValue(
             LocalDate.of(2026, 9, 7)
-        )) // Pending
-        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }.values.toList())
+        ).toAttendanceDayRecordUiState()) // Pending
+        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status.toUiState().actions == AttendanceUiState.AttendanceActions.CANCEL_LEAVE_LEAVE }.values.toList().toAttendanceDayRecordUiStates())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -372,14 +375,13 @@ class LandscapeAttendanceScreenTest {
         val stats = MutableStateFlow(sampleStats)
         val targetDate = LocalDate.now()
         val selectedDay = MutableStateFlow(
-            AttendanceRecord(
+            AttendanceDayRecordUiState(
                 id = 1L,
-                dayOfMonth = targetDate.dayOfMonth,
-                dayOfWeek = targetDate.dayOfWeek.name,
-                status = AttendanceStatus.Present
+                date = targetDate,
+                status = AttendanceUiState.Present
             )
         )
-        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }.values.toList())
+        val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status.toUiState().actions == AttendanceUiState.AttendanceActions.CANCEL_LEAVE_LEAVE }.values.toList().toAttendanceDayRecordUiStates())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -388,7 +390,7 @@ class LandscapeAttendanceScreenTest {
         val initialStart = targetDate.minusDays((targetDate.dayOfWeek.value - 1).toLong())
         val visibleRange = MutableStateFlow(DateRange(initialStart, initialStart.plusDays(6)))
 
-        var selectedRecord: AttendanceRecord? = null
+        var selectedRecord: AttendanceDayRecordUiState? = null
 
         val configuration = Configuration().apply {
             orientation = Configuration.ORIENTATION_LANDSCAPE
@@ -415,7 +417,7 @@ class LandscapeAttendanceScreenTest {
                 )
             }
         }
-        rule.onNode(hasTestTag(AttendanceTestTags.CALENDAR_DAY_ITEM) and hasText(targetDate.dayOfMonth.toString())).performClick()
+        rule.onNodeWithTag(CommonCalendarTestTags.calendarDayItemTag(targetDate)).performClick()
         assertTrue(selectedRecord != null)
     }
 }

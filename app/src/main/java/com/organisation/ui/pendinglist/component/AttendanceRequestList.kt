@@ -19,9 +19,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.organisation.OrganisationPreviews
 import com.organisation.domaine.attendance.dummyRecords
-import com.organisation.domaine.attendance.model.AttendanceRecord
 import com.organisation.ui.attendance.component.AttendanceRequestItem
+import com.organisation.ui.attendance.model.AttendanceDayRecordUiState
 import com.organisation.ui.attendance.model.AttendanceTestTags
+import com.organisation.ui.attendance.toAttendanceDayRecordUiState
+import com.organisation.ui.attendance.toAttendanceDayRecordUiStates
 import com.organisation.ui.theme.AppCardSurfaceColorDark
 import com.organisation.ui.theme.AppComponentsBorder
 import com.organisation.ui.theme.AppComponentsBorderDark
@@ -31,7 +33,7 @@ import java.time.LocalDate
 @Composable
 fun AttendanceRequestList(
     modifier: Modifier = Modifier,
-    requests: List<AttendanceRecord>,
+    requests: List<AttendanceDayRecordUiState>,
     isLoading: Boolean = false,
     useCardStyle: Boolean = true
 ) {
@@ -61,7 +63,7 @@ fun AttendanceRequestList(
 private fun AttendanceRequestLazyList(
     modifier: Modifier,
     isLoading: Boolean,
-    requests: List<AttendanceRecord>,
+    requests: List<AttendanceDayRecordUiState>,
     useCardStyle: Boolean = true
 ) {
     LazyColumn(
@@ -74,7 +76,7 @@ private fun AttendanceRequestLazyList(
                 AttendanceRequestItem(
                     record = dummyRecords.getValue(
                         LocalDate.of(2026, 9, 2)
-                    ),
+                    ).toAttendanceDayRecordUiState(),
                     isLoading = true,
                     showCardBackground = !useCardStyle
                 )
@@ -102,7 +104,7 @@ fun AttendanceRequestListCardStylePreview() {
     OrganisationTheme {
         Surface {
             AttendanceRequestList(
-                requests = dummyRecords.values.toList(),
+                requests = dummyRecords.values.toList().toAttendanceDayRecordUiStates(),
                 isLoading = false,
                 useCardStyle = true
             )
@@ -116,7 +118,7 @@ fun AttendanceRequestListNonCardStylePreview() {
     OrganisationTheme {
         Surface(modifier = Modifier.padding(16.dp)) {
             AttendanceRequestList(
-                requests = dummyRecords.values.toList(),
+                requests = dummyRecords.values.toList().toAttendanceDayRecordUiStates(),
                 isLoading = false,
                 useCardStyle = false
             )

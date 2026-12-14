@@ -11,6 +11,14 @@ annotation class ThemePreviews
 @Preview(name = "Portrait", device = Devices.PIXEL_4, showSystemUi = true)
 @Preview(name = "Landscape", device = "spec:width=640dp,height=360dp,dpi=480", showSystemUi = true)
 @Preview(name = "Tablet", device = "spec:width=1280dp,height=800dp,dpi=240", showSystemUi = true)
+@Preview(name = "Small Landscape", widthDp = 500, heightDp = 300, showBackground = true)
+@Preview(
+    name = "Small Landscape Dark",
+    widthDp = 500,
+    heightDp = 300,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+    showBackground = true
+)
 annotation class DevicePreviews
 
 

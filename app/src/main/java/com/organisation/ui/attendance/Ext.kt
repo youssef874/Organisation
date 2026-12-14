@@ -1,72 +1,21 @@
 package com.organisation.ui.attendance
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.organisation.R
-import com.organisation.domaine.attendance.model.AttendanceStatus
-import com.organisation.ui.attendance.model.AttendanceStat
+import com.organisation.domaine.attendance.model.AttendanceRecord
+import com.organisation.ui.attendance.model.AttendanceDayRecordUiState
 import com.organisation.ui.attendance.model.CalenderDisplayMode
 import com.organisation.ui.attendance.model.DateRange
-import com.organisation.ui.theme.AppAbsentColor
-import com.organisation.ui.theme.AppLeaveColor
-import com.organisation.ui.theme.AppNoneColor
-import com.organisation.ui.theme.AppPartialLeaveColor
-import com.organisation.ui.theme.AppPendingColor
-import com.organisation.ui.theme.AppPresentColor
-import com.organisation.ui.theme.AppWeekendColor
+import com.organisation.ui.attendance.model.toAttendanceStatus
+import com.organisation.ui.attendance.model.toUiState
 import java.time.DayOfWeek
+import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 
-
-@Composable
-fun AttendanceStat.getLabelAndColor(): AttendanceStat {
-    var label: String
-    var color: Color
-    when (this.attendanceStatus) {
-        AttendanceStatus.Present -> {
-            color = AppPresentColor
-            label = stringResource(R.string.status_present)
-        }
-
-        AttendanceStatus.Absent -> {
-            color = AppAbsentColor
-            label = stringResource(R.string.status_absent)
-        }
-        AttendanceStatus.Leave -> {
-            color = AppLeaveColor
-            label = stringResource(R.string.status_leave)
-        }
-        AttendanceStatus.InProgress -> {
-            color = AppPendingColor
-            label = stringResource(R.string.status_in_progress)
-        }
-        AttendanceStatus.Holiday -> {
-            color = AppWeekendColor
-            label = stringResource(R.string.status_holiday)
-        }
-
-        AttendanceStatus.PartialLeave -> {
-            color = AppPartialLeaveColor
-            label = stringResource(R.string.status_partial_leave)
-        }
-
-        AttendanceStatus.PersonalHoliday -> {
-            color = AppWeekendColor
-            label = stringResource(R.string.status_personal_holiday)
-        }
-        AttendanceStatus.None -> {
-            color = AppNoneColor
-            label = ""
-        }
-        AttendanceStatus.Weekend -> {
-            color = AppWeekendColor
-            label = stringResource(R.string.status_weekend)
-        }
-    }
-    return this.copy(label = label, valueColor = color)
-}
 
 internal fun LocalDate.startOfPeriod(mode: CalenderDisplayMode): LocalDate = when (mode) {
     CalenderDisplayMode.MONTH -> withDayOfMonth(1)
@@ -95,4 +44,90 @@ internal fun LocalDate.rangeFor(mode: CalenderDisplayMode): DateRange = when (mo
 internal fun LocalDate.advance(units: Long, mode: CalenderDisplayMode): LocalDate = when (mode) {
     CalenderDisplayMode.MONTH -> plusMonths(units)
     CalenderDisplayMode.WEEK  -> plusWeeks(units)
+}
+
+fun AttendanceDayRecordUiState.toAttendanceRecord(): AttendanceRecord = AttendanceRecord(
+    id = id,
+    date = date,
+    checkIn = checkIn,
+    checkOut = checkOut,
+    status = status.toAttendanceStatus(),
+    requestReason = requestReason,
+    requestedStatus = requestedStatus
+)
+
+fun AttendanceRecord.toAttendanceDayRecordUiState(
+    hoursLogged: Duration? = null,
+    enable: Boolean = true,
+    currentTime: LocalTime = LocalTime.now()
+): AttendanceDayRecordUiState {
+    val computedHoursLogged = hoursLogged ?: calculateDuration(checkIn, checkOut, date, currentTime)
+    return AttendanceDayRecordUiState(
+        id = id,
+        date = date,
+        status = status.toUiState(),
+        checkIn = checkIn,
+        checkOut = checkOut,
+        hoursLogged = computedHoursLogged,
+        requestReason = requestReason,
+        requestedStatus = requestedStatus,
+        enable = enable
+    )
+}
+
+fun List<AttendanceRecord>.toAttendanceDayRecordUiStates(): List<AttendanceDayRecordUiState> =
+    map { it.toAttendanceDayRecordUiState() }
+
+fun Map<LocalDate, AttendanceRecord>.toAttendanceDayRecordUiStates(): Map<LocalDate, AttendanceDayRecordUiState> =
+    mapValues { it.value.toAttendanceDayRecordUiState() }
+
+/**
+ * Formats a [Duration] into a localized string suitable for UI display.
+ * Uses string resources to adapt to the user's language and locale preferences.
+ */
+@Composable
+fun Duration.formatHoursLogged(isSoFar: Boolean = false): String {
+    val totalMinutes = toMinutes()
+    val hours = totalMinutes / 60
+    val minutes = totalMinutes % 60
+    return if (isSoFar) {
+        stringResource(R.string.hours_logged_so_far_format, hours, minutes)
+    } else {
+        stringResource(R.string.hours_logged_format, hours, minutes)
+    }
+}
+
+internal fun calculateDuration(
+    checkIn: String?,
+    checkOut: String?,
+    recordDate: LocalDate? = null,
+    currentTime: LocalTime = LocalTime.now()
+): Duration? {
+    if (checkIn.isNullOrBlank()) return null
+    return try {
+        val inTime = parseLocalTime(checkIn) ?: return null
+        val outTime = when {
+            !checkOut.isNullOrBlank() -> parseLocalTime(checkOut)
+            recordDate == null || recordDate == LocalDate.now() -> currentTime
+            else -> null
+        } ?: return null
+        val duration = Duration.between(inTime, outTime)
+        if (duration.isNegative) duration.plusDays(1) else duration
+    } catch (_: Exception) {
+        null
+    }
+}
+
+private fun parseLocalTime(timeStr: String): LocalTime? {
+    val formatters = listOf(
+        DateTimeFormatter.ofPattern("HH:mm"),
+        DateTimeFormatter.ofPattern("hh:mm a"),
+        DateTimeFormatter.ofPattern("H:mm")
+    )
+    for (formatter in formatters) {
+        try {
+            return LocalTime.parse(timeStr.trim(), formatter)
+        } catch (_: Exception) { }
+    }
+    return null
 }

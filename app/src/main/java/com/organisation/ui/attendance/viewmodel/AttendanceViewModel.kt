@@ -4,15 +4,17 @@ import android.app.Application
 import androidx.lifecycle.viewModelScope
 import com.organisation.LoggerHelper
 import com.organisation.domaine.attendance.AttendanceRepository
-import com.organisation.domaine.attendance.model.AttendanceRecord
 import com.organisation.domaine.attendance.model.AttendanceStatus
 import com.organisation.ui.attendance.advance
+import com.organisation.ui.attendance.model.AttendanceDayRecordUiState
 import com.organisation.ui.attendance.model.AttendanceEvent
 import com.organisation.ui.attendance.model.AttendanceStat
+import com.organisation.ui.attendance.model.AttendanceUiState
 import com.organisation.ui.attendance.model.CalenderDisplayMode
 import com.organisation.ui.attendance.model.DateRange
 import com.organisation.ui.attendance.rangeFor
 import com.organisation.ui.attendance.startOfPeriod
+import com.organisation.ui.attendance.toAttendanceDayRecordUiState
 import com.organisation.ui.common.viewmodel.BaseViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,6 +36,7 @@ import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 import javax.inject.Inject
 
+//TODO Add state for cancel request error
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class AttendanceViewModel @Inject constructor(
@@ -62,13 +65,10 @@ class AttendanceViewModel @Inject constructor(
             )
         }
 
-        fun createDefaultRecord(date: LocalDate): AttendanceRecord = AttendanceRecord(
+        fun createDefaultRecord(date: LocalDate): AttendanceDayRecordUiState = AttendanceDayRecordUiState(
             id = 0L,
-            dayOfMonth = date.dayOfMonth,
-            dayOfWeek = date.dayOfWeek.name,
-            monthOfYear = date.monthValue,
-            year = date.year,
-            status = AttendanceStatus.None
+            date = date,
+            status = AttendanceUiState.None
         )
     }
 
@@ -94,18 +94,15 @@ class AttendanceViewModel @Inject constructor(
         getSelectedDay(null)
     )
 
-    private fun getSelectedDay(currentDay: AttendanceRecord?) = currentDay ?: AttendanceRecord(
+    private fun getSelectedDay(currentDay: AttendanceDayRecordUiState?) = currentDay ?: AttendanceDayRecordUiState(
         id = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
-        dayOfWeek = LocalDate.now().dayOfWeek.name,
-        dayOfMonth = LocalDate.now().dayOfMonth,
-        year = LocalDate.now().year,
-        monthOfYear = LocalDate.now().month.value,
-        status = AttendanceStatus.None,
+        date = LocalDate.now(),
+        status = AttendanceUiState.None,
     )
 
-    val selectedDay: StateFlow<AttendanceRecord> = _selectedDay.flatMapLatest { currentDate ->
+    val selectedDay: StateFlow<AttendanceDayRecordUiState> = _selectedDay.flatMapLatest { currentDate ->
         attendanceRepository.observeUserAttendanceRecordForDay(currentDate.date).map { record ->
-            record ?: getSelectedDay(currentDate).also {
+            record?.toAttendanceDayRecordUiState() ?: getSelectedDay(currentDate).also {
                 LoggerHelper.logger.d(
                     TAG,
                     "$CLASS_NAME|getSelectedDay| $it"
@@ -121,7 +118,7 @@ class AttendanceViewModel @Inject constructor(
     private val _cacheWindow = MutableStateFlow(buildCacheWindow(_viewportStart.value))
     val cacheWindow: StateFlow<DateRange> = _cacheWindow.asStateFlow()
 
-    val cachedDays: StateFlow<Map<LocalDate, AttendanceRecord>> =
+    val cachedDays: StateFlow<Map<LocalDate, AttendanceDayRecordUiState>> =
         cacheWindow
             .flatMapLatest { window ->
                 attendanceRepository.observeUserAttendanceReportViaRanger(
@@ -135,7 +132,7 @@ class AttendanceViewModel @Inject constructor(
                 }
             }
             .map { rows ->
-                rows.associateBy { record -> record.date }
+                rows.associate { record -> record.date to record.toAttendanceDayRecordUiState() }
             }
             .stateIn(
                 scope = viewModelScope,
@@ -153,7 +150,7 @@ class AttendanceViewModel @Inject constructor(
                 initialValue = _viewportStart.value.rangeFor(calenderDisplayMode.value),
             )
 
-    val visibleDays: StateFlow<Map<LocalDate, AttendanceRecord>> =
+    val visibleDays: StateFlow<Map<LocalDate, AttendanceDayRecordUiState>> =
         combine(cachedDays, visibleRange) { cache, range ->
             buildMap {
                 var d = range.start
@@ -186,7 +183,7 @@ class AttendanceViewModel @Inject constructor(
                         ).map {
                             AttendanceStat(
                                 value = "$it",
-                                attendanceStatus = AttendanceStatus.Present
+                                attendanceStatus = AttendanceUiState.Present
                             )
                         },
                         attendanceRepository.observeUserAttendanceStatusReport(
@@ -195,16 +192,17 @@ class AttendanceViewModel @Inject constructor(
                         ).map {
                             AttendanceStat(
                                 value = "$it",
-                                attendanceStatus = AttendanceStatus.Absent
+                                attendanceStatus = AttendanceUiState.Absent
                             )
                         },
+                        //TODO add the rest of status
                         attendanceRepository.observeUserAttendanceStatusReport(
                             year = year,
-                            attendanceStatus = AttendanceStatus.Leave
+                            attendanceStatus = AttendanceStatus.PaidLeave
                         ).map {
                             AttendanceStat(
                                 value = "$it",
-                                attendanceStatus = AttendanceStatus.Leave
+                                attendanceStatus = AttendanceUiState.PaidLeave
                             )
                         },
                         attendanceRepository.observeUserAttendanceStatusReport(
@@ -213,7 +211,7 @@ class AttendanceViewModel @Inject constructor(
                         ).map {
                             AttendanceStat(
                                 value = "$it",
-                                attendanceStatus = AttendanceStatus.InProgress
+                                attendanceStatus = AttendanceUiState.InProgress
                             )
                         }
                     ) {
@@ -232,7 +230,7 @@ class AttendanceViewModel @Inject constructor(
 
     private fun initializeCurrentDay() {
         viewModelScope.launch {
-            val day = attendanceRepository.getAttendanceRapport(LocalDate.now())
+            val day = attendanceRepository.getAttendanceRapport(LocalDate.now())?.toAttendanceDayRecordUiState()
             LoggerHelper.logger.i(
                 TAG,
                 "${CLASS_NAME}|initializeCurrentDay|day: $day"
@@ -292,7 +290,7 @@ class AttendanceViewModel @Inject constructor(
 
     val isRequestButtonVisible: StateFlow<Boolean> = selectedDay.map {
         ((it.date >= LocalDate.now()) &&
-                (it.status != AttendanceStatus.Holiday && it.status != AttendanceStatus.Weekend))
+                (it.status !is AttendanceUiState.Holiday && it.status !is AttendanceUiState.Weekend))
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),

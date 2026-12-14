@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.orlogger"
+    namespace = "com.organisation.orglogger"
     compileSdk = 37
 
     defaultConfig {

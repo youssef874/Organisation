@@ -13,24 +13,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.organisation.OrganisationPreviews
-import com.organisation.domaine.attendance.model.AttendanceStatus
 import com.organisation.ui.attendance.model.AttendanceTestTags
-import com.organisation.ui.common.getColor
-import com.organisation.ui.common.getStringResId
+import com.organisation.ui.attendance.model.AttendanceUiState
 import com.organisation.ui.theme.AppBackgroundDark
 import com.organisation.ui.theme.OrganisationTheme
 
 @Composable
-fun AttendanceStatusBadge(modifier: Modifier = Modifier, status: AttendanceStatus) {
+fun AttendanceStatusBadge(modifier: Modifier = Modifier, status: AttendanceUiState) {
     val isDarkMode = isSystemInDarkTheme()
-    val color = status.getColor()
+    val color = status.color
     Surface(
         modifier = modifier.testTag(AttendanceTestTags.ATTENDANCE_STATUS_BADGE),
         color = color.copy(alpha = if (isDarkMode) 0.2f else 0.1f),
         shape = RoundedCornerShape(12.dp)
     ) {
         Text(
-            text = stringResource(status.getStringResId()),
+            text = stringResource(status.stringRes),
             color = color,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
@@ -43,7 +41,7 @@ fun AttendanceStatusBadge(modifier: Modifier = Modifier, status: AttendanceStatu
 @Composable
 fun AttendanceStatusBadgePresencePreview() {
     OrganisationTheme {
-        AttendanceStatusBadge(status = AttendanceStatus.Present)
+        AttendanceStatusBadge(status = AttendanceUiState.Present)
     }
 }
 
@@ -51,7 +49,7 @@ fun AttendanceStatusBadgePresencePreview() {
 @Composable
 fun AttendanceAttendanceStatusBadgeAbsencePreview() {
     OrganisationTheme {
-        AttendanceStatusBadge(status = AttendanceStatus.Absent)
+        AttendanceStatusBadge(status = AttendanceUiState.Absent)
     }
 }
 
@@ -61,7 +59,7 @@ fun AttendanceStatusBadgeDarkPreview() {
     OrganisationTheme(darkTheme = true) {
         Surface(color = AppBackgroundDark) {
             AttendanceStatusBadge(
-                status = AttendanceStatus.Present,
+                status = AttendanceUiState.Present,
                 modifier = Modifier.padding(16.dp)
             )
         }

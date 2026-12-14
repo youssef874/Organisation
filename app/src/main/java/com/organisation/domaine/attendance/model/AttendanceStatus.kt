@@ -1,5 +1,6 @@
 package com.organisation.domaine.attendance.model
 
 enum class AttendanceStatus {
-    Present, Absent, Leave, PartialLeave, Holiday, PersonalHoliday, None, InProgress, Weekend
+    Present, Absent, PaidLeave, PaidPartialLeave, UnpaidLeave, UnpaidPartialLeave,
+    Holiday, PersonalHoliday, None, InProgress, Weekend
 }

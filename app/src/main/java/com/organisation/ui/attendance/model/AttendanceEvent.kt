@@ -1,11 +1,8 @@
 package com.organisation.ui.attendance.model
 
-import com.organisation.domaine.attendance.model.AttendanceRecord
-import com.organisation.domaine.attendance.model.AttendanceStatus
-
 sealed class AttendanceEvent {
-    data class NewDaySelected(val record: AttendanceRecord) : AttendanceEvent()
-    data class FilterRecordsBy(val status: AttendanceStatus) : AttendanceEvent()
+    data class NewDaySelected(val record: AttendanceDayRecordUiState) : AttendanceEvent()
+    data class FilterRecordsBy(val status: AttendanceUiState) : AttendanceEvent()
 
     data object NextPeriod : AttendanceEvent()
 

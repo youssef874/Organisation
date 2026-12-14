@@ -10,13 +10,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.window.core.layout.WindowSizeClass
 import com.organisation.OrganisationPreviews
 import com.organisation.domaine.attendance.dummyRecords
-import com.organisation.domaine.attendance.model.AttendanceRecord
-import com.organisation.domaine.attendance.model.AttendanceStatus
 import com.organisation.domaine.attendance.sampleStats
+import com.organisation.ui.attendance.model.AttendanceDayRecordUiState
 import com.organisation.ui.attendance.model.AttendanceEvent
 import com.organisation.ui.attendance.model.AttendanceStat
+import com.organisation.ui.attendance.model.AttendanceUiState
 import com.organisation.ui.attendance.model.CalenderDisplayMode
 import com.organisation.ui.attendance.model.DateRange
+import com.organisation.ui.attendance.model.toUiState
 import com.organisation.ui.attendance.viewmodel.AttendanceViewModel
 import com.organisation.ui.pendinglist.viewmodel.PendingListViewModel
 import com.organisation.ui.theme.OrganisationTheme
@@ -78,16 +79,16 @@ fun AttendanceScreenContent(
     stats: StateFlow<List<AttendanceStat>>,
     month: StateFlow<LocalDate>,
     visibleRange: StateFlow<DateRange>,
-    selectedDay: StateFlow<AttendanceRecord>,
-    daysMap: StateFlow<Map<LocalDate, AttendanceRecord>> = MutableStateFlow(emptyMap()),
-    pendingRequests: StateFlow<List<AttendanceRecord>> = MutableStateFlow(emptyList()),
+    selectedDay: StateFlow<AttendanceDayRecordUiState>,
+    daysMap: StateFlow<Map<LocalDate, AttendanceDayRecordUiState>> = MutableStateFlow(emptyMap()),
+    pendingRequests: StateFlow<List<AttendanceDayRecordUiState>> = MutableStateFlow(emptyList()),
     isProcessingRequest: StateFlow<Boolean>,
     isHeaderStatsLoading: StateFlow<Boolean> = MutableStateFlow(false),
     isCalendarLoading: StateFlow<Boolean> = MutableStateFlow(false),
     isPendingListLoading: StateFlow<Boolean> = MutableStateFlow(false),
     isRequestButtonVisible: StateFlow<Boolean>,
-    onNewDaySelected: (AttendanceRecord) -> Unit,
-    onRecordFilterBy: (AttendanceStatus) -> Unit,
+    onNewDaySelected: (AttendanceDayRecordUiState) -> Unit,
+    onRecordFilterBy: (AttendanceUiState) -> Unit,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onPreviousWeek: () -> Unit,
@@ -174,9 +175,9 @@ fun AttendanceScreenContentPreview() {
     val stats = MutableStateFlow(sampleStats)
     val selectedDay = MutableStateFlow(dummyRecords.getValue(
         LocalDate.of(2026, 9, 2)
-    ))
-    val daysMapFlow = MutableStateFlow(dummyRecords)
-    val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status == AttendanceStatus.Leave }.map { it.value })
+    ).toAttendanceDayRecordUiState())
+    val daysMapFlow = MutableStateFlow(dummyRecords.toAttendanceDayRecordUiStates())
+    val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status.toUiState().actions == AttendanceUiState.AttendanceActions.CANCEL_LEAVE_LEAVE }.values.toList().toAttendanceDayRecordUiStates())
     val isProcessingRequest = MutableStateFlow(value = false)
     val isHeaderStatsLoading = MutableStateFlow(value = false)
     val isCalendarLoading = MutableStateFlow(value = false)
@@ -218,9 +219,9 @@ fun AttendanceScreenContentLoadingPreview() {
     val stats = MutableStateFlow(sampleStats)
     val selectedDay = MutableStateFlow(dummyRecords.getValue(
         LocalDate.of(2026, 9, 2)
-    ))
-    val daysMapFlow = MutableStateFlow(emptyMap<LocalDate, AttendanceRecord>())
-    val pendingRequests = MutableStateFlow(emptyList<AttendanceRecord>())
+    ).toAttendanceDayRecordUiState())
+    val daysMapFlow = MutableStateFlow(emptyMap<LocalDate, AttendanceDayRecordUiState>())
+    val pendingRequests = MutableStateFlow(emptyList<AttendanceDayRecordUiState>())
     val isProcessingRequest = MutableStateFlow(value = false)
     val isHeaderStatsLoading = MutableStateFlow(value = true)
     val isCalendarLoading = MutableStateFlow(value = true)

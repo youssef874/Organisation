@@ -33,17 +33,14 @@ class FakeAttendanceRepository : AttendanceRepository {
         while (!currentDate.isAfter(end)) {
             if (currentDate.year == 2026 && currentDate.monthValue == 9) {
                 dummyMap[currentDate]?.let { record ->
-                    result.add(record.copy(monthOfYear = 9, year = 2026))
+                    result.add(record)
                 }
             } else if (currentDate.dayOfWeek == DayOfWeek.SATURDAY || currentDate.dayOfWeek == DayOfWeek.SUNDAY) {
                 result.add(
                     AttendanceRecord(
                         id = currentDate.toEpochDay(),
-                        dayOfMonth = currentDate.dayOfMonth,
-                        dayOfWeek = currentDate.dayOfWeek.name,
-                        status = AttendanceStatus.Holiday,
-                        monthOfYear = currentDate.monthValue,
-                        year = currentDate.year
+                        date = currentDate,
+                        status = AttendanceStatus.Holiday
                     )
                 )
             }
@@ -62,8 +59,8 @@ class FakeAttendanceRepository : AttendanceRepository {
                 when (attendanceStatus) {
                     AttendanceStatus.Present -> 12
                     AttendanceStatus.Absent -> 2
-                    AttendanceStatus.Leave -> 3
-                    AttendanceStatus.Leave, AttendanceStatus.InProgress -> 1
+                    AttendanceStatus.PaidLeave -> 3
+                    AttendanceStatus.InProgress -> 1
                     else -> 0
                 }
         )

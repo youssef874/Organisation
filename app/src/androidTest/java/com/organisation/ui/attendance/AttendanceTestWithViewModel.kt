@@ -3,7 +3,6 @@ package com.organisation.ui.attendance
 import android.app.Application
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onChildAt
@@ -17,6 +16,7 @@ import com.organisation.domaine.attendance.FakeAttendanceRepository
 import com.organisation.ui.attendance.model.AttendanceTestTags
 import com.organisation.ui.attendance.model.CalenderDisplayMode
 import com.organisation.ui.attendance.viewmodel.AttendanceViewModel
+import com.organisation.ui.common.components.CommonCalendarTestTags
 import com.organisation.ui.pendinglist.viewmodel.PendingListViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -87,7 +87,7 @@ class AttendanceTestWithViewModel {
         rule.awaitIdle()
 
         repeat(12) {
-            rule.onNodeWithTag(AttendanceTestTags.PREVIOUS_MONTH_BUTTON).performClick()
+            rule.onNodeWithTag(CommonCalendarTestTags.PREVIOUS_MONTH_BUTTON).performClick()
         }
 
         rule.awaitIdle()
@@ -129,9 +129,9 @@ class AttendanceTestWithViewModel {
         val currentYearMonth = YearMonth.now()
 
         // 1. Calendar widget, grid, and current month header are visible and correct
-        rule.onNodeWithTag(AttendanceTestTags.CALENDAR_WIDGET).assertIsDisplayed()
-        rule.onNodeWithTag(AttendanceTestTags.CALENDAR_GRID).assertIsDisplayed()
-        rule.onNodeWithTag(AttendanceTestTags.CALENDAR_MONTH_TEXT).assert(hasText(currentMonthYear))
+        rule.onNodeWithTag(CommonCalendarTestTags.CALENDAR_WIDGET).assertIsDisplayed()
+        rule.onNodeWithTag(CommonCalendarTestTags.CALENDAR_GRID).assertIsDisplayed()
+        rule.onNodeWithTag(CommonCalendarTestTags.CALENDAR_MONTH_TEXT).assert(hasText(currentMonthYear))
 
         // 2. Assert that visible data consumed by the calendar is strictly for the current month
         val initialVisibleDays = viewModel.visibleDays.first { it.isNotEmpty() }
@@ -143,12 +143,12 @@ class AttendanceTestWithViewModel {
         }
 
         // Navigate forward by clicking Next Month
-        rule.onNodeWithTag(AttendanceTestTags.NEXT_MONTH_BUTTON).performClick()
+        rule.onNodeWithTag(CommonCalendarTestTags.NEXT_MONTH_BUTTON).performClick()
         rule.awaitIdle()
 
         val nextYearMonth = currentYearMonth.plusMonths(1)
         val nextMonthYear = LocalDate.now().plusMonths(1).format(DateTimeFormatter.ofPattern("MMMM yyyy"))
-        rule.onNodeWithTag(AttendanceTestTags.CALENDAR_MONTH_TEXT).assert(hasText(nextMonthYear))
+        rule.onNodeWithTag(CommonCalendarTestTags.CALENDAR_MONTH_TEXT).assert(hasText(nextMonthYear))
 
         // Assert that visible data updated to the next month
         val nextVisibleDays = viewModel.visibleDays.value
@@ -159,10 +159,10 @@ class AttendanceTestWithViewModel {
         }
 
         // Navigate backward by clicking Previous Month
-        rule.onNodeWithTag(AttendanceTestTags.PREVIOUS_MONTH_BUTTON).performClick()
+        rule.onNodeWithTag(CommonCalendarTestTags.PREVIOUS_MONTH_BUTTON).performClick()
         rule.awaitIdle()
 
-        rule.onNodeWithTag(AttendanceTestTags.CALENDAR_MONTH_TEXT).assert(hasText(currentMonthYear))
+        rule.onNodeWithTag(CommonCalendarTestTags.CALENDAR_MONTH_TEXT).assert(hasText(currentMonthYear))
 
         // Assert that visible data returned to the current month
         val returnedVisibleDays = viewModel.visibleDays.value
@@ -190,10 +190,10 @@ class AttendanceTestWithViewModel {
 
         val currentYearMonth = YearMonth.now()
 
-        rule.onNodeWithTag(AttendanceTestTags.CALENDAR_WIDGET).assertIsDisplayed()
+        rule.onNodeWithTag(CommonCalendarTestTags.CALENDAR_WIDGET).assertIsDisplayed()
 
         // Navigate forward by clicking Next Month
-        rule.onNodeWithTag(AttendanceTestTags.NEXT_MONTH_BUTTON).performClick()
+        rule.onNodeWithTag(CommonCalendarTestTags.NEXT_MONTH_BUTTON).performClick()
         rule.awaitIdle()
 
         val nextYearMonth = currentYearMonth.plusMonths(1)
@@ -207,7 +207,7 @@ class AttendanceTestWithViewModel {
         assertFalse(nextVisibleDays.containsKey(nextYearMonth.atEndOfMonth().plusDays(1)))
 
         // Navigate backward by clicking Previous Month
-        rule.onNodeWithTag(AttendanceTestTags.PREVIOUS_MONTH_BUTTON).performClick()
+        rule.onNodeWithTag(CommonCalendarTestTags.PREVIOUS_MONTH_BUTTON).performClick()
         rule.awaitIdle()
 
         val returnedVisibleDays = viewModel.visibleDays.value
@@ -239,7 +239,7 @@ class AttendanceTestWithViewModel {
             rule.awaitIdle()
 
             // Verify Weekly Calendar Widget is now visible
-            rule.onNodeWithTag(AttendanceTestTags.WEEKLY_CALENDAR_WIDGET).assertIsDisplayed()
+            rule.onNodeWithTag(CommonCalendarTestTags.WEEKLY_CALENDAR_WIDGET).assertIsDisplayed()
 
             // Assert that visible data corresponds to the week data only (7 days within visibleRange)
             val initialVisibleDays = viewModel.visibleDays.first { it.size == 7 }
@@ -277,11 +277,11 @@ class AttendanceTestWithViewModel {
             rule.awaitIdle()
 
             // Ensure initial week view is displayed
-            rule.onNodeWithTag(AttendanceTestTags.WEEKLY_CALENDAR_WIDGET).assertIsDisplayed()
+            rule.onNodeWithTag(CommonCalendarTestTags.WEEKLY_CALENDAR_WIDGET).assertIsDisplayed()
             viewModel.visibleDays.first { it.size == 7 }
 
             // Test week navigation affordances and verify visible data updates to next week
-            rule.onNodeWithTag(AttendanceTestTags.NEXT_WEEK_BUTTON).performClick()
+            rule.onNodeWithTag(CommonCalendarTestTags.NEXT_WEEK_BUTTON).performClick()
             rule.awaitIdle()
 
             val nextWeekRange = viewModel.visibleRange.value
@@ -295,7 +295,7 @@ class AttendanceTestWithViewModel {
             assertFalse(nextVisibleDays.containsKey(nextWeekRange.end.plusDays(1)))
 
             // Test previous week navigation
-            rule.onNodeWithTag(AttendanceTestTags.PREVIOUS_WEEK_BUTTON).performClick()
+            rule.onNodeWithTag(CommonCalendarTestTags.PREVIOUS_WEEK_BUTTON).performClick()
             rule.awaitIdle()
 
             val returnedWeekRange = viewModel.visibleRange.value
@@ -308,7 +308,7 @@ class AttendanceTestWithViewModel {
             assertFalse(returnedVisibleDays.containsKey(returnedWeekRange.start.minusDays(1)))
             assertFalse(returnedVisibleDays.containsKey(returnedWeekRange.end.plusDays(1)))
 
-            rule.onNodeWithTag(AttendanceTestTags.WEEKLY_CALENDAR_WIDGET).assertIsDisplayed()
+            rule.onNodeWithTag(CommonCalendarTestTags.WEEKLY_CALENDAR_WIDGET).assertIsDisplayed()
         } finally {
             uiDevice.setOrientationNatural()
         }
@@ -331,9 +331,9 @@ class AttendanceTestWithViewModel {
 
         val today = LocalDate.now()
         val selected = viewModel.selectedDay.value
-        assertEquals(today.year, selected.year)
-        assertEquals(today.monthValue, selected.monthOfYear)
-        assertEquals(today.dayOfMonth, selected.dayOfMonth)
+        assertEquals(today.year, selected.date.year)
+        assertEquals(today.monthValue, selected.date.monthValue)
+        assertEquals(today.dayOfMonth, selected.date.dayOfMonth)
     }
 
     @Test
@@ -355,14 +355,14 @@ class AttendanceTestWithViewModel {
         val currentYearMonth = YearMonth.now()
         val expectedDate = currentYearMonth.atDay(targetDay)
 
-        rule.onAllNodes(hasTestTag(AttendanceTestTags.CALENDAR_DAY_ITEM))[targetDay - 1].performClick()
+        rule.onNodeWithTag(CommonCalendarTestTags.calendarDayItemTag(expectedDate)).performClick()
 
         rule.awaitIdle()
 
         val selected = viewModel.selectedDay.value
-        assertEquals(expectedDate.year, selected.year)
-        assertEquals(expectedDate.monthValue, selected.monthOfYear)
-        assertEquals(expectedDate.dayOfMonth, selected.dayOfMonth)
+        assertEquals(expectedDate.year, selected.date.year)
+        assertEquals(expectedDate.monthValue, selected.date.monthValue)
+        assertEquals(expectedDate.dayOfMonth, selected.date.dayOfMonth)
     }
 
     @Test
@@ -386,11 +386,12 @@ class AttendanceTestWithViewModel {
         rule.onNodeWithTag(AttendanceTestTags.REQUEST_OFF_BUTTON).assertIsDisplayed()
 
         // Navigate to previous month to select a past date via UI click
-        rule.onNodeWithTag(AttendanceTestTags.PREVIOUS_MONTH_BUTTON).performClick()
+        rule.onNodeWithTag(CommonCalendarTestTags.PREVIOUS_MONTH_BUTTON).performClick()
         rule.awaitIdle()
 
         // Click the first day of the previous month (guaranteed to be in the past)
-        rule.onAllNodes(hasTestTag(AttendanceTestTags.CALENDAR_DAY_ITEM))[0].performClick()
+        val firstDayOfPreviousMonth = YearMonth.now().minusMonths(1).atDay(1)
+        rule.onNodeWithTag(CommonCalendarTestTags.calendarDayItemTag(firstDayOfPreviousMonth)).performClick()
         rule.awaitIdle()
 
         isVisible = viewModel.isRequestButtonVisible.first { !it }

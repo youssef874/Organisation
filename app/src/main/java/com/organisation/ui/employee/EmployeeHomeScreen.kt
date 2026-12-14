@@ -2,10 +2,10 @@ package com.organisation.ui.employee
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
@@ -27,8 +27,6 @@ import com.organisation.OrganisationPreviews
 import com.organisation.ui.attendance.AttendanceScreen
 import com.organisation.ui.common.components.home_tabs.TabItemSaver
 import com.organisation.ui.employee.model.Tabs
-import com.organisation.ui.theme.AppBackground
-import com.organisation.ui.theme.AppBackgroundDark
 import com.organisation.ui.theme.AppButtonColor
 import com.organisation.ui.theme.AppPrimaryColor
 import com.organisation.ui.theme.OrganisationTheme
@@ -45,7 +43,7 @@ fun EmployeeHomeScreen(
         selectedTab = Tabs.home
     }
 
-    val backgroundColor = if (!isSystemInDarkTheme()) AppBackground else AppBackgroundDark
+    val backgroundColor = MaterialTheme.colorScheme.background
 
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
     val layoutType =

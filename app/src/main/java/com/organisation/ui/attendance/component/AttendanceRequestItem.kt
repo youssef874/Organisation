@@ -27,9 +27,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.organisation.OrganisationPreviews
 import com.organisation.R
-import com.organisation.domaine.attendance.model.AttendanceRecord
-import com.organisation.domaine.attendance.model.AttendanceStatus
+import com.organisation.ui.attendance.model.AttendanceDayRecordUiState
 import com.organisation.ui.attendance.model.AttendanceTestTags
+import com.organisation.ui.attendance.model.AttendanceUiState
 import com.organisation.ui.common.shimmerEffect
 import com.organisation.ui.theme.AppBackgroundDark
 import com.organisation.ui.theme.AppCardSurfaceColorDark
@@ -39,7 +39,7 @@ import java.time.LocalDate
 @Composable
 fun AttendanceRequestItem(
     modifier: Modifier = Modifier,
-    record: AttendanceRecord,
+    record: AttendanceDayRecordUiState,
     isLoading: Boolean = false,
     showCardBackground: Boolean = true
 ) {
@@ -86,9 +86,9 @@ fun AttendanceRequestItem(
                         fontWeight = FontWeight.Bold,
                         color = if (isDarkMode) Color.White else Color.Black
                     )
-                    val monthName = LocalDate.now().withMonth(record.monthOfYear).month.name
+                    val monthName = record.date.month.name
                     Text(
-                        text = "$monthName ${record.dayOfMonth}",
+                        text = "$monthName ${record.date.dayOfMonth}",
                         style = MaterialTheme.typography.bodySmall,
                         color = if (isDarkMode) Color.LightGray else Color.Gray
                     )
@@ -125,11 +125,10 @@ fun AttendanceRequestItemPreview() {
                 contentAlignment = Alignment.Center
             ) {
                 AttendanceRequestItem(
-                    record = AttendanceRecord(
+                    record = AttendanceDayRecordUiState(
                         id = 1L,
-                        dayOfMonth = 10,
-                        dayOfWeek = "Monday",
-                        status = AttendanceStatus.Present,
+                        date = LocalDate.of(2025, 6, 10),
+                        status = AttendanceUiState.Present,
                         requestReason = "Vacation"
                     )
                 )
@@ -150,11 +149,10 @@ fun AttendanceRequestItemLoadingPreview() {
                 contentAlignment = Alignment.Center
             ) {
                 AttendanceRequestItem(
-                    record = AttendanceRecord(
+                    record = AttendanceDayRecordUiState(
                         id = 1L,
-                        dayOfMonth = 10,
-                        dayOfWeek = "Monday",
-                        status = AttendanceStatus.Present,
+                        date = LocalDate.of(2025, 6, 10),
+                        status = AttendanceUiState.Present,
                         requestReason = "Vacation"
                     ),
                     isLoading = true
@@ -174,11 +172,10 @@ fun AttendanceRequestItemDarkPreview() {
                 contentAlignment = Alignment.Center
             ) {
                 AttendanceRequestItem(
-                    record = AttendanceRecord(
+                    record = AttendanceDayRecordUiState(
                         id = 1L,
-                        dayOfMonth = 10,
-                        dayOfWeek = "Monday",
-                        status = AttendanceStatus.Leave,
+                        date = LocalDate.of(2025, 6, 10),
+                        status = AttendanceUiState.PaidLeave,
                         requestReason = "Vacation"
                     )
                 )

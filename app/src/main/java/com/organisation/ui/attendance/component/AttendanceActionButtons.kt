@@ -28,20 +28,22 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.organisation.OrganisationPreviews
 import com.organisation.R
-import com.organisation.domaine.attendance.model.AttendanceRecord
 import com.organisation.domaine.attendance.model.AttendanceStatus
+import com.organisation.ui.attendance.model.AttendanceDayRecordUiState
 import com.organisation.ui.attendance.model.AttendanceTestTags
+import com.organisation.ui.attendance.model.AttendanceUiState
 import com.organisation.ui.common.blinkEffect
 import com.organisation.ui.common.components.OrgPrimaryButton
 import com.organisation.ui.common.shimmerEffect
 import com.organisation.ui.theme.OrganisationTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.time.LocalDate
 
 @Composable
 fun AttendanceActionButtons(
     modifier: Modifier = Modifier,
-    record: StateFlow<AttendanceRecord>,
+    record: StateFlow<AttendanceDayRecordUiState>,
     isProcessing: StateFlow<Boolean> = MutableStateFlow(false),
     isLoading: StateFlow<Boolean> = MutableStateFlow(false),
     isVisible: StateFlow<Boolean> = MutableStateFlow(true),
@@ -69,38 +71,44 @@ fun AttendanceActionButtons(
                 val currentRecord by record.collectAsStateWithLifecycle()
                 val processing by isProcessing.collectAsStateWithLifecycle()
                 val isRequestInProgress = currentRecord.requestedStatus != null
-                if (currentRecord.status == AttendanceStatus.None ) {
-                    OrgPrimaryButton(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag(AttendanceTestTags.REQUEST_OFF_BUTTON)
-                            .blinkEffect(enabled = isRequestInProgress, initialAlpha = 0.6f),
-                        shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(16.dp),
-                        isButtonEnabled = !processing,
-                        onClick = {
-                            onRequestOff()
+                when (currentRecord.status.actions) {
+                    AttendanceUiState.AttendanceActions.REQUEST_LEAVE -> {
+                        OrgPrimaryButton(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag(AttendanceTestTags.REQUEST_OFF_BUTTON)
+                                .blinkEffect(enabled = isRequestInProgress, initialAlpha = 0.6f),
+                            shape = RoundedCornerShape(14.dp),
+                            contentPadding = PaddingValues(16.dp),
+                            isButtonEnabled = !processing,
+                            onClick = {
+                                onRequestOff()
+                            }
+                        ) {
+                            Icon(Icons.Default.Payments, null, Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.request_day_or_partial_off_label))
                         }
-                    ) {
-                        Icon(Icons.Default.Payments, null, Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.request_day_or_partial_off_label))
                     }
-                } else if ( currentRecord.status == AttendanceStatus.Leave || currentRecord.status == AttendanceStatus.PartialLeave) {
-                    OrgPrimaryButton(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag(AttendanceTestTags.CANCEL_REQUEST_BUTTON)
-                            .blinkEffect(enabled = isRequestInProgress, initialAlpha = 0.6f),
-                        shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                        isButtonEnabled = !processing,
-                        onClick = {
-                            cancelRequest()
+                    AttendanceUiState.AttendanceActions.CANCEL_LEAVE_LEAVE -> {
+                        OrgPrimaryButton(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag(AttendanceTestTags.CANCEL_REQUEST_BUTTON)
+                                .blinkEffect(enabled = isRequestInProgress, initialAlpha = 0.6f),
+                            shape = RoundedCornerShape(14.dp),
+                            contentPadding = PaddingValues(16.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                            isButtonEnabled = !processing,
+                            onClick = {
+                                cancelRequest()
+                            }
+                        ) {
+                            Text(stringResource(R.string.cancel_request_label))
                         }
-                    ) {
-                        Text(stringResource(R.string.cancel_request_label))
+                    }
+                    AttendanceUiState.AttendanceActions.NONE -> {
+                        // Do not show any action button
                     }
                 }
             }
@@ -120,11 +128,10 @@ fun AttendanceActionButtonsAbsentOrPresentPreview() {
             ) {
                 AttendanceActionButtons(
                     record = MutableStateFlow(
-                        AttendanceRecord(
+                        AttendanceDayRecordUiState(
                             id = 1L,
-                            dayOfMonth = 10,
-                            dayOfWeek = "Monday",
-                            status = AttendanceStatus.Absent
+                            date = LocalDate.now(),
+                            status = AttendanceUiState.Absent
                         )
                     ),
                     onRequestOff = {},
@@ -143,11 +150,10 @@ fun AttendanceActionButtonsPendingPreview() {
         Scaffold { innerPadding ->
             AttendanceActionButtons(
                 record = MutableStateFlow(
-                    AttendanceRecord(
+                    AttendanceDayRecordUiState(
                         id = 1L,
-                        dayOfMonth = 10,
-                        dayOfWeek = "Monday",
-                        status = AttendanceStatus.Leave
+                        date = LocalDate.now(),
+                        status = AttendanceUiState.PaidLeave
                     )
                 ),
                 modifier = Modifier.padding(innerPadding),
@@ -166,12 +172,11 @@ fun AttendanceActionButtonsRequestInProgressPreview() {
         Scaffold { innerPadding ->
             AttendanceActionButtons(
                 record = MutableStateFlow(
-                    AttendanceRecord(
+                    AttendanceDayRecordUiState(
                         id = 1L,
-                        dayOfMonth = 10,
-                        dayOfWeek = "Monday",
-                        status = AttendanceStatus.None,
-                        requestedStatus = AttendanceStatus.Leave
+                        date = LocalDate.now(),
+                        status = AttendanceUiState.None,
+                        requestedStatus = AttendanceStatus.PaidLeave
                     )
                 ),
                 modifier = Modifier.padding(innerPadding),
@@ -189,11 +194,10 @@ fun AttendanceActionButtonsLoadingPreview() {
         Scaffold { innerPadding ->
             AttendanceActionButtons(
                 record = MutableStateFlow(
-                    AttendanceRecord(
+                    AttendanceDayRecordUiState(
                         id = 1L,
-                        dayOfMonth = 10,
-                        dayOfWeek = "Monday",
-                        status = AttendanceStatus.Absent
+                        date = LocalDate.now(),
+                        status = AttendanceUiState.Absent
                     )
                 ),
                 isLoading = MutableStateFlow(true),
