@@ -11,6 +11,7 @@ import androidx.window.core.layout.WindowSizeClass
 import com.organisation.OrganisationPreviews
 import com.organisation.domaine.attendance.dummyRecords
 import com.organisation.domaine.attendance.sampleStats
+import com.organisation.ui.attendance.features.requestoff.model.RequestOffDestination
 import com.organisation.ui.attendance.model.AttendanceDayRecordUiState
 import com.organisation.ui.attendance.model.AttendanceEvent
 import com.organisation.ui.attendance.model.AttendanceStat
@@ -19,6 +20,7 @@ import com.organisation.ui.attendance.model.CalenderDisplayMode
 import com.organisation.ui.attendance.model.DateRange
 import com.organisation.ui.attendance.model.toUiState
 import com.organisation.ui.attendance.viewmodel.AttendanceViewModel
+import com.organisation.ui.navigation.NavAction
 import com.organisation.ui.pendinglist.viewmodel.PendingListViewModel
 import com.organisation.ui.theme.OrganisationTheme
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +31,7 @@ import java.time.LocalDate
 @Composable
 fun AttendanceScreen(
     modifier: Modifier = Modifier,
+    navAction: NavAction,
     viewModel: AttendanceViewModel = hiltViewModel(),
     pendingListViewModel: PendingListViewModel = hiltViewModel(),
     navigateToPendingRequestScreen: () -> Unit = {},
@@ -67,7 +70,11 @@ fun AttendanceScreen(
         onNextMonth = { viewModel.onEvent(AttendanceEvent.NextPeriod) },
         onPreviousWeek = { viewModel.onEvent(AttendanceEvent.PreviousPeriod) },
         onNextWeek = { viewModel.onEvent(AttendanceEvent.NextPeriod) },
-        onRequestOff = { viewModel.onEvent(AttendanceEvent.RequestOff) },
+        onRequestOff = {
+            navAction.navigate(
+                RequestOffDestination(day = viewModel.selectedDay.value.date)
+            )
+        },
         cancelRequest = { viewModel.onEvent(AttendanceEvent.CancelRequest) },
         navigateToPendingRequestScreen = navigateToPendingRequestScreen,
     )

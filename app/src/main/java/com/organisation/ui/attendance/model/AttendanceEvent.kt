@@ -10,6 +10,5 @@ sealed class AttendanceEvent {
 
     data class OnOrientationChanges(val newMode: CalenderDisplayMode) : AttendanceEvent()
 
-    data object RequestOff : AttendanceEvent()
     data object CancelRequest : AttendanceEvent()
 }

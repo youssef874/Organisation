@@ -14,7 +14,8 @@ data object EmployeeHomeDestination: Destination {
     override val content: @Composable ((modifier: Modifier, metadata: Map<String, Any>, navAction: NavAction) -> Unit) =
         { modifier,_, navAction ->
             EmployeeHomeScreen(
-                modifier
+                modifier = modifier,
+                navAction = navAction
             )
         }
 }

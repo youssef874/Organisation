@@ -1,6 +1,10 @@
 package com.organisation.ui.attendance.features.requestoff
 
 import android.content.res.Configuration
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -11,6 +15,7 @@ import com.organisation.OrganisationPreviews
 import com.organisation.domaine.attendance.dummyRecords
 import com.organisation.ui.attendance.features.requestoff.model.LeaveDuration
 import com.organisation.ui.attendance.features.requestoff.model.PayCoverageOptionUiModel
+import com.organisation.ui.attendance.features.requestoff.model.TimePickerTarget
 import com.organisation.ui.attendance.model.AttendanceDayRecordUiState
 import com.organisation.ui.attendance.model.AttendanceUiState
 import com.organisation.ui.attendance.toAttendanceDayRecordUiState
@@ -36,6 +41,10 @@ import java.time.LocalTime
  * reference to the selected variant, which hands it to the shared collecting
  * wrapper that needs it, keeping each state's recomposition scope limited to
  * its own section.
+ *
+ * The one exception is the time picker: it is a window dialog rather than an
+ * in-layout overlay, so it is hosted here once — above the adaptive switch —
+ * instead of inside each variant like the date picker overlay.
  */
 @Composable
 fun RequestOffScreenContent(
@@ -50,6 +59,7 @@ fun RequestOffScreenContent(
     selectedDuration: StateFlow<LeaveDuration>,
     startTime: StateFlow<LocalTime>,
     endTime: StateFlow<LocalTime>,
+    timePickerTarget: StateFlow<TimePickerTarget?>,
     payCoverageOptions: StateFlow<List<PayCoverageOptionUiModel>>,
     selectedCoverage: StateFlow<PayCoverageOptionUiModel>,
     reason: StateFlow<String>,
@@ -64,6 +74,8 @@ fun RequestOffScreenContent(
     onSelectDuration: (LeaveDuration) -> Unit,
     onClickStartTime: () -> Unit,
     onClickEndTime: () -> Unit,
+    onTimeSelected: (LocalTime) -> Unit,
+    onDismissTimePicker: () -> Unit,
     onSelectCoverage: (PayCoverageOptionUiModel) -> Unit,
     onReasonChange: (String) -> Unit,
     onSubmitClick: () -> Unit,
@@ -75,67 +87,78 @@ fun RequestOffScreenContent(
     val isLandscape = LocalConfiguration.current.orientation ==
         Configuration.ORIENTATION_LANDSCAPE
 
-    if (isExpandedWidth || isLandscape) {
-        RequestOffScreenTablet(
-            modifier = modifier,
-            showDatePicker = showDatePicker,
-            calendarMonth = calendarMonth,
-            calendarDaysMap = calendarDaysMap,
-            isCalendarLoading = isCalendarLoading,
-            currentDayRecord = currentDayRecord,
-            isFormEnabled = isFormEnabled,
-            isFormLoading = isFormLoading,
-            selectedDuration = selectedDuration,
+    Box(
+        modifier = Modifier.fillMaxSize()
+            .background(color = MaterialTheme.colorScheme.background)
+    ) {
+        if (isExpandedWidth || isLandscape) {
+            RequestOffScreenTablet(
+                showDatePicker = showDatePicker,
+                calendarMonth = calendarMonth,
+                calendarDaysMap = calendarDaysMap,
+                isCalendarLoading = isCalendarLoading,
+                currentDayRecord = currentDayRecord,
+                isFormEnabled = isFormEnabled,
+                isFormLoading = isFormLoading,
+                selectedDuration = selectedDuration,
+                startTime = startTime,
+                endTime = endTime,
+                payCoverageOptions = payCoverageOptions,
+                selectedCoverage = selectedCoverage,
+                reason = reason,
+                isSubmitting = isSubmitting,
+                isSubmitEnabled = isSubmitEnabled,
+                onBackClick = onBackClick,
+                onDaySelected = onDaySelected,
+                onCalendarDaySelected = onCalendarDaySelected,
+                onPreviousMonth = onPreviousMonth,
+                onNextMonth = onNextMonth,
+                onDismissDatePicker = onDismissDatePicker,
+                onSelectDuration = onSelectDuration,
+                onClickStartTime = onClickStartTime,
+                onClickEndTime = onClickEndTime,
+                onSelectCoverage = onSelectCoverage,
+                onReasonChange = onReasonChange,
+                onSubmitClick = onSubmitClick
+            )
+        } else {
+            RequestOffScreenPortrait(
+                showDatePicker = showDatePicker,
+                calendarMonth = calendarMonth,
+                calendarDaysMap = calendarDaysMap,
+                isCalendarLoading = isCalendarLoading,
+                currentDayRecord = currentDayRecord,
+                isFormEnabled = isFormEnabled,
+                isFormLoading = isFormLoading,
+                selectedDuration = selectedDuration,
+                startTime = startTime,
+                endTime = endTime,
+                payCoverageOptions = payCoverageOptions,
+                selectedCoverage = selectedCoverage,
+                reason = reason,
+                isSubmitting = isSubmitting,
+                isSubmitEnabled = isSubmitEnabled,
+                onBackClick = onBackClick,
+                onDaySelected = onDaySelected,
+                onCalendarDaySelected = onCalendarDaySelected,
+                onPreviousMonth = onPreviousMonth,
+                onNextMonth = onNextMonth,
+                onDismissDatePicker = onDismissDatePicker,
+                onSelectDuration = onSelectDuration,
+                onClickStartTime = onClickStartTime,
+                onClickEndTime = onClickEndTime,
+                onSelectCoverage = onSelectCoverage,
+                onReasonChange = onReasonChange,
+                onSubmitClick = onSubmitClick
+            )
+        }
+
+        RequestOffTimePickerOverlay(
+            timePickerTarget = timePickerTarget,
             startTime = startTime,
             endTime = endTime,
-            payCoverageOptions = payCoverageOptions,
-            selectedCoverage = selectedCoverage,
-            reason = reason,
-            isSubmitting = isSubmitting,
-            isSubmitEnabled = isSubmitEnabled,
-            onBackClick = onBackClick,
-            onDaySelected = onDaySelected,
-            onCalendarDaySelected = onCalendarDaySelected,
-            onPreviousMonth = onPreviousMonth,
-            onNextMonth = onNextMonth,
-            onDismissDatePicker = onDismissDatePicker,
-            onSelectDuration = onSelectDuration,
-            onClickStartTime = onClickStartTime,
-            onClickEndTime = onClickEndTime,
-            onSelectCoverage = onSelectCoverage,
-            onReasonChange = onReasonChange,
-            onSubmitClick = onSubmitClick
-        )
-    } else {
-        RequestOffScreenPortrait(
-            modifier = modifier,
-            showDatePicker = showDatePicker,
-            calendarMonth = calendarMonth,
-            calendarDaysMap = calendarDaysMap,
-            isCalendarLoading = isCalendarLoading,
-            currentDayRecord = currentDayRecord,
-            isFormEnabled = isFormEnabled,
-            isFormLoading = isFormLoading,
-            selectedDuration = selectedDuration,
-            startTime = startTime,
-            endTime = endTime,
-            payCoverageOptions = payCoverageOptions,
-            selectedCoverage = selectedCoverage,
-            reason = reason,
-            isSubmitting = isSubmitting,
-            isSubmitEnabled = isSubmitEnabled,
-            onBackClick = onBackClick,
-            onDaySelected = onDaySelected,
-            onCalendarDaySelected = onCalendarDaySelected,
-            onPreviousMonth = onPreviousMonth,
-            onNextMonth = onNextMonth,
-            onDismissDatePicker = onDismissDatePicker,
-            onSelectDuration = onSelectDuration,
-            onClickStartTime = onClickStartTime,
-            onClickEndTime = onClickEndTime,
-            onSelectCoverage = onSelectCoverage,
-            onReasonChange = onReasonChange,
-            onSubmitClick = onSubmitClick
+            onTimeSelected = onTimeSelected,
+            onDismissTimePicker = onDismissTimePicker,
         )
     }
 }
@@ -156,6 +179,7 @@ private fun RequestOffScreenContentPreviewContent(
     duration: LeaveDuration = LeaveDuration.FULL_DAY,
     startTime: LocalTime = LocalTime.of(13, 0),
     endTime: LocalTime = LocalTime.of(17, 0),
+    timePickerTarget: TimePickerTarget? = null,
     payCoverageOptions: List<PayCoverageOptionUiModel> = listOf(
         PayCoverageOptionUiModel.Paid(4),
         PayCoverageOptionUiModel.Unpaid(-1)
@@ -176,6 +200,7 @@ private fun RequestOffScreenContentPreviewContent(
         selectedDuration = remember { MutableStateFlow(duration) },
         startTime = remember { MutableStateFlow(startTime) },
         endTime = remember { MutableStateFlow(endTime) },
+        timePickerTarget = remember { MutableStateFlow(timePickerTarget) },
         payCoverageOptions = remember { MutableStateFlow(payCoverageOptions) },
         selectedCoverage = remember { MutableStateFlow(selectedCoverage) },
         reason = remember { MutableStateFlow(reason) },
@@ -190,6 +215,8 @@ private fun RequestOffScreenContentPreviewContent(
         onSelectDuration = {},
         onClickStartTime = {},
         onClickEndTime = {},
+        onTimeSelected = {},
+        onDismissTimePicker = {},
         onSelectCoverage = {},
         onReasonChange = {},
         onSubmitClick = {}
@@ -262,6 +289,20 @@ private fun RequestOffContentCalendarLoadingPreview() {
             isFormLoading = true,
             calendarMonth = LocalDate.of(2026, 9, 1),
             calendarDaysMap = dummyRecords.toAttendanceDayRecordUiStates()
+        )
+    }
+}
+
+@OrganisationPreviews
+@Composable
+private fun RequestOffContentTimePickerOpenPreview() {
+    OrganisationTheme {
+        RequestOffScreenContentPreviewContent(
+            duration = LeaveDuration.PARTIAL_DAY,
+            startTime = LocalTime.of(13, 0),
+            endTime = LocalTime.of(17, 0),
+            timePickerTarget = TimePickerTarget.END,
+            reason = "Doctor's appointment came up."
         )
     }
 }

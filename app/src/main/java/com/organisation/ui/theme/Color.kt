@@ -2,7 +2,6 @@ package com.organisation.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Nexus Design System Color Tokens
 val AppPrimaryColor = Color(0xFF14213D)
 val AppSecondaryColor = Color(0xFF0B1526)
 val AppTertiaryColor = Color(0xFF0D9488)

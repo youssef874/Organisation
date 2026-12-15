@@ -10,8 +10,11 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -25,14 +28,17 @@ import com.organisation.R
 import com.organisation.ui.attendance.features.requestoff.model.LeaveDuration
 import com.organisation.ui.attendance.features.requestoff.model.PayCoverageOptionUiModel
 import com.organisation.ui.attendance.features.requestoff.model.RequestOffTestTags
+import com.organisation.ui.attendance.features.requestoff.model.TimePickerTarget
 import com.organisation.ui.attendance.model.AttendanceDayRecordUiState
 import com.organisation.ui.attendance.model.AttendanceTestTags
 import com.organisation.ui.attendance.model.AttendanceUiState
 import com.organisation.ui.common.components.CommonCalendarTestTags
+import com.organisation.ui.common.components.OrgTimePickerDialogTestTags
 import com.organisation.ui.common.components.model.DateSelectorTestTags
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume
 import org.junit.Rule
@@ -59,6 +65,11 @@ class RequestOffScreenTest {
         hasContentDescription(string(R.string.back_label)) and hasClickAction()
     )
     private val submitButton get() = rule.onNodeWithTag(RequestOffTestTags.SUBMIT_ACTION_BUTTON)
+    private val timePickerDialog get() = rule.onNodeWithTag(OrgTimePickerDialogTestTags.DIALOG)
+    private val timePickerConfirmButton get() =
+        rule.onNodeWithTag(OrgTimePickerDialogTestTags.CONFIRM_BUTTON)
+    private val timePickerDismissButton get() =
+        rule.onNodeWithTag(OrgTimePickerDialogTestTags.DISMISS_BUTTON)
     private val dateSelectorButton get() = rule.onNodeWithTag(DateSelectorTestTags.FIELD_BUTTON)
     private val calendarWidget get() = rule.onNodeWithTag(CommonCalendarTestTags.CALENDAR_WIDGET)
 
@@ -125,6 +136,7 @@ class RequestOffScreenTest {
                     selectedDuration = selectedDuration,
                     startTime = startTime,
                     endTime = endTime,
+                    timePickerTarget = timePickerTarget,
                     payCoverageOptions = payCoverageOptions,
                     selectedCoverage = selectedCoverage,
                     reason = reason,
@@ -139,6 +151,8 @@ class RequestOffScreenTest {
                     onSelectDuration = onSelectDuration,
                     onClickStartTime = onClickStartTime,
                     onClickEndTime = onClickEndTime,
+                    onTimeSelected = onTimeSelected,
+                    onDismissTimePicker = onDismissTimePicker,
                     onSelectCoverage = onSelectCoverage,
                     onReasonChange = onReasonChange,
                     onSubmitClick = onSubmitClick
@@ -257,6 +271,76 @@ class RequestOffScreenTest {
 
         rule.onNodeWithTag(RequestOffTestTags.END_TIME_FIELD).performClick()
         assertTrue(fixture.endTimeClicked)
+    }
+
+    @Test
+    fun requestOffScreen_startTimeChip_opensTimePickerDialog() {
+        val fixture = Fixture()
+        fixture.selectedDuration.value = LeaveDuration.PARTIAL_DAY
+        fixture.setContentWithConfig(
+            configuration(Configuration.ORIENTATION_PORTRAIT, widthDp = 400, heightDp = 800)
+        )
+
+        scrollToTag(RequestOffTestTags.START_TIME_FIELD)
+        rule.onNodeWithTag(RequestOffTestTags.START_TIME_FIELD).performClick()
+
+        timePickerDialog.assertIsDisplayed()
+        assertEquals(TimePickerTarget.START, fixture.timePickerTarget.value)
+
+        timePickerConfirmButton.assertIsDisplayed().performClick()
+
+        assertEquals(LocalTime.of(13, 0), fixture.timeSelectedArg)
+        assertEquals(LocalTime.of(13, 0), fixture.startTime.value)
+        assertNull(fixture.timePickerTarget.value)
+        timePickerDialog.assertDoesNotExist()
+    }
+
+    @Test
+    fun requestOffScreen_endTimeChip_confirmUpdatesEndTimeFlow() {
+        val fixture = Fixture()
+        fixture.selectedDuration.value = LeaveDuration.PARTIAL_DAY
+        fixture.setContentWithConfig(
+            configuration(Configuration.ORIENTATION_PORTRAIT, widthDp = 400, heightDp = 800)
+        )
+
+        scrollToTag(RequestOffTestTags.END_TIME_FIELD)
+        rule.onNodeWithTag(RequestOffTestTags.END_TIME_FIELD).performClick()
+
+        timePickerDialog.assertIsDisplayed()
+
+        // Minute 00 is selected; tap the next minute item inside the minute wheel.
+        rule.onNode(
+            hasAnyAncestor(hasTestTag(OrgTimePickerDialogTestTags.MINUTE_WHEEL)) and hasText("01")
+        ).performClick()
+        rule.waitForIdle()
+
+        timePickerConfirmButton.performClick()
+
+        assertEquals(LocalTime.of(17, 1), fixture.timeSelectedArg)
+        assertEquals(LocalTime.of(17, 1), fixture.endTime.value)
+        assertNull(fixture.timePickerTarget.value)
+        timePickerDialog.assertDoesNotExist()
+    }
+
+    @Test
+    fun requestOffScreen_timePickerDismiss_keepsTimeUnchanged() {
+        val fixture = Fixture()
+        fixture.selectedDuration.value = LeaveDuration.PARTIAL_DAY
+        fixture.setContentWithConfig(
+            configuration(Configuration.ORIENTATION_PORTRAIT, widthDp = 400, heightDp = 800)
+        )
+
+        scrollToTag(RequestOffTestTags.START_TIME_FIELD)
+        rule.onNodeWithTag(RequestOffTestTags.START_TIME_FIELD).performClick()
+
+        timePickerDialog.assertIsDisplayed()
+        timePickerDismissButton.assertIsDisplayed().performClick()
+
+        assertTrue(fixture.dismissTimePickerClicked)
+        assertNull(fixture.timeSelectedArg)
+        assertEquals(LocalTime.of(13, 0), fixture.startTime.value)
+        assertNull(fixture.timePickerTarget.value)
+        timePickerDialog.assertDoesNotExist()
     }
 
     @Test
@@ -661,6 +745,7 @@ class RequestOffScreenTest {
         val selectedDuration = MutableStateFlow(LeaveDuration.FULL_DAY)
         val startTime = MutableStateFlow(LocalTime.of(13, 0))
         val endTime = MutableStateFlow(LocalTime.of(17, 0))
+        val timePickerTarget = MutableStateFlow<TimePickerTarget?>(null)
         val payCoverageOptions = MutableStateFlow(
             listOf(
                 PayCoverageOptionUiModel.Paid(4),
@@ -680,11 +765,13 @@ class RequestOffScreenTest {
         var nextMonthClicked = false
         var startTimeClicked = false
         var endTimeClicked = false
+        var dismissTimePickerClicked = false
         var submitClicked = false
         var calendarDayArg: AttendanceDayRecordUiState? = null
         var selectedDurationArg: LeaveDuration? = null
         var selectedCoverageArg: PayCoverageOptionUiModel? = null
         var reasonArg: String? = null
+        var timeSelectedArg: LocalTime? = null
 
         val onBackClick: () -> Unit = { backClicked = true }
         val onDaySelected: () -> Unit = { daySelectedClicked = true }
@@ -709,8 +796,27 @@ class RequestOffScreenTest {
             selectedDurationArg = duration
             selectedDuration.value = duration
         }
-        val onClickStartTime: () -> Unit = { startTimeClicked = true }
-        val onClickEndTime: () -> Unit = { endTimeClicked = true }
+        val onClickStartTime: () -> Unit = {
+            startTimeClicked = true
+            timePickerTarget.value = TimePickerTarget.START
+        }
+        val onClickEndTime: () -> Unit = {
+            endTimeClicked = true
+            timePickerTarget.value = TimePickerTarget.END
+        }
+        val onTimeSelected: (LocalTime) -> Unit = { time ->
+            timeSelectedArg = time
+            when (timePickerTarget.value) {
+                TimePickerTarget.START -> startTime.value = time
+                TimePickerTarget.END -> endTime.value = time
+                null -> Unit
+            }
+            timePickerTarget.value = null
+        }
+        val onDismissTimePicker: () -> Unit = {
+            dismissTimePickerClicked = true
+            timePickerTarget.value = null
+        }
         val onSelectCoverage: (PayCoverageOptionUiModel) -> Unit = { coverage ->
             selectedCoverageArg = coverage
             selectedCoverage.value = coverage

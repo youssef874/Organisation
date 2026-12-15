@@ -30,62 +30,62 @@ fun OrgTabItem(
     badgeText: String? = null,
     onClick: () -> Unit
 ) {
-    if (badgeText != null) {
-        val borderColor = when {
-            !enabled -> MaterialTheme.colorScheme.outline
-            selected -> MaterialTheme.colorScheme.primary
-            else -> MaterialTheme.colorScheme.outlineVariant
-        }
+    val borderColor = when {
+        !enabled -> MaterialTheme.colorScheme.outline
+        selected -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.outlineVariant
+    }
 
-        val backgroundColor = when {
-            !enabled -> MaterialTheme.colorScheme.background
-            selected -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            else -> MaterialTheme.colorScheme.surface
-        }
+    val backgroundColor = when {
+        !enabled -> MaterialTheme.colorScheme.background
+        selected -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        else -> MaterialTheme.colorScheme.surface
+    }
 
-        val titleColor = when {
-            !enabled -> MaterialTheme.colorScheme.outline
-            selected -> MaterialTheme.colorScheme.primary
-            else -> MaterialTheme.colorScheme.onSurface
-        }
+    val titleColor = when {
+        !enabled -> MaterialTheme.colorScheme.outline
+        selected -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.onSurface
+    }
 
-        val badgeBgColor = when {
-            !enabled -> MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-            selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-            else -> MaterialTheme.colorScheme.background
-        }
+    val badgeBgColor = when {
+        !enabled -> MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+        selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+        else -> MaterialTheme.colorScheme.background
+    }
 
-        val badgeTextColor = when {
-            !enabled -> MaterialTheme.colorScheme.outline
-            selected -> MaterialTheme.colorScheme.primary
-            else -> MaterialTheme.colorScheme.secondary
-        }
+    val badgeTextColor = when {
+        !enabled -> MaterialTheme.colorScheme.outline
+        selected -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.secondary
+    }
 
-        Surface(
-            modifier = modifier
-                .clip(RoundedCornerShape(12.dp))
-                .clickable(enabled = enabled, onClick = onClick),
-            shape = RoundedCornerShape(12.dp),
-            color = backgroundColor,
-            border = BorderStroke(
-                width = if (selected && enabled) 1.5.dp else 1.dp,
-                color = borderColor
-            )
+    Surface(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(enabled = enabled, onClick = onClick),
+        shape = RoundedCornerShape(12.dp),
+        color = backgroundColor,
+        border = BorderStroke(
+            width = if (selected && enabled) 1.5.dp else 1.dp,
+            color = borderColor
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = titleColor
-                )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = titleColor
+            )
 
+            if (badgeText != null) {
                 Box(
                     modifier = Modifier
                         .background(badgeBgColor, RoundedCornerShape(999.dp))
@@ -98,39 +98,6 @@ fun OrgTabItem(
                         color = badgeTextColor
                     )
                 }
-            }
-        }
-    } else {
-        val containerColor = when {
-            !enabled && selected -> MaterialTheme.colorScheme.outline
-            selected -> MaterialTheme.colorScheme.surface
-            else -> androidx.compose.ui.graphics.Color.Transparent
-        }
-
-        val textColor = when {
-            !enabled -> MaterialTheme.colorScheme.outline
-            selected -> MaterialTheme.colorScheme.onSurface
-            else -> MaterialTheme.colorScheme.secondary
-        }
-
-        Surface(
-            modifier = modifier
-                .clip(RoundedCornerShape(9.dp))
-                .clickable(enabled = enabled, onClick = onClick),
-            shape = RoundedCornerShape(9.dp),
-            color = containerColor,
-            shadowElevation = if (selected && enabled) 1.dp else 0.dp
-        ) {
-            Box(
-                modifier = Modifier.padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    color = textColor
-                )
             }
         }
     }

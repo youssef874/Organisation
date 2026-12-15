@@ -1,5 +1,6 @@
 package com.organisation.ui.attendance.features.requestoff.components
 
+import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -23,9 +24,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -86,11 +89,8 @@ fun LeaveDurationSection(
             }
         } else {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OrgTabItem(
                     label = stringResource(R.string.full_day_label),
@@ -133,7 +133,10 @@ private fun PartialTimeWindowCard(
     onClickStartTime: () -> Unit,
     onClickEndTime: () -> Unit
 ) {
-    val formatter = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    val formatter = remember(is24Hour) {
+        DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "hh:mm a", Locale.getDefault())
+    }
     val timeRange = "${startTime.format(formatter)} – ${endTime.format(formatter)}"
 
     Surface(

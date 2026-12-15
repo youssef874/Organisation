@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.organisation.R
 import com.organisation.ui.attendance.component.AttendanceMonthlyCalendar
 import com.organisation.ui.attendance.features.requestoff.components.LeaveDurationSection
 import com.organisation.ui.attendance.features.requestoff.components.LeaveReasonInput
@@ -21,9 +24,11 @@ import com.organisation.ui.attendance.features.requestoff.components.RequestLeav
 import com.organisation.ui.attendance.features.requestoff.components.SelectedDayInfoCard
 import com.organisation.ui.attendance.features.requestoff.model.LeaveDuration
 import com.organisation.ui.attendance.features.requestoff.model.PayCoverageOptionUiModel
+import com.organisation.ui.attendance.features.requestoff.model.TimePickerTarget
 import com.organisation.ui.attendance.model.AttendanceDayRecordUiState
 import com.organisation.ui.attendance.model.AttendanceUiState
 import com.organisation.ui.common.components.DateSelectorField
+import com.organisation.ui.common.components.OrgTimePickerDialog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.LocalDate
@@ -222,5 +227,52 @@ internal fun RequestOffDatePickerOverlay(
             onPreviousMonth = onPreviousMonth,
             onNextMonth = onNextMonth
         )
+    }
+}
+
+/**
+ * Time picker dialog for the partial-day start/end fields.
+ *
+ * Unlike the date picker overlay — an in-layout box that each variant hosts
+ * and sizes itself — the time picker is a window dialog, so it is hosted
+ * once by `RequestOffScreenContent` above the adaptive switch.
+ *
+ * The strict start < end rule is translated here into the picker's
+ * inclusive bounds: the start picker may not reach the end time and the
+ * end picker may not reach back to the start time.
+ */
+@Composable
+internal fun RequestOffTimePickerOverlay(
+    timePickerTarget: StateFlow<TimePickerTarget?>,
+    startTime: StateFlow<LocalTime>,
+    endTime: StateFlow<LocalTime>,
+    onTimeSelected: (LocalTime) -> Unit,
+    onDismissTimePicker: () -> Unit,
+) {
+    val targetState by timePickerTarget.collectAsStateWithLifecycle()
+    val target = targetState ?: return
+    val start by startTime.collectAsStateWithLifecycle()
+    val end by endTime.collectAsStateWithLifecycle()
+
+    // Fresh dialog state per field, so spinning one wheel never leaks into
+    // the other field's opening position.
+    key(target) {
+        when (target) {
+            TimePickerTarget.START -> OrgTimePickerDialog(
+                title = stringResource(R.string.select_start_time_label),
+                initialTime = start,
+                maxTime = end.minusMinutes(1),
+                onConfirm = onTimeSelected,
+                onDismiss = onDismissTimePicker,
+            )
+
+            TimePickerTarget.END -> OrgTimePickerDialog(
+                title = stringResource(R.string.select_end_time_label),
+                initialTime = end,
+                minTime = start.plusMinutes(1),
+                onConfirm = onTimeSelected,
+                onDismiss = onDismissTimePicker,
+            )
+        }
     }
 }

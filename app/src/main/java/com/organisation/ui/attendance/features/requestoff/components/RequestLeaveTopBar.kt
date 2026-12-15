@@ -14,12 +14,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.organisation.OrganisationPreviews
 import com.organisation.R
+import com.organisation.ui.theme.AppPrimaryColor
 import com.organisation.ui.theme.OrganisationTheme
 
 @Composable
@@ -31,7 +33,7 @@ fun RequestLeaveTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
+            .background(AppPrimaryColor)
             .statusBarsPadding()
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -43,18 +45,14 @@ fun RequestLeaveTopBar(
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = stringResource(R.string.back_label),
-                tint = if (isBackEnabled) {
-                    MaterialTheme.colorScheme.onBackground
-                } else {
-                    MaterialTheme.colorScheme.outline
-                }
+                tint = Color.White
             )
         }
         Text(
             text = stringResource(R.string.request_time_off_label),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground,
+            color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

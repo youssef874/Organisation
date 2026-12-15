@@ -27,13 +27,16 @@ import com.organisation.OrganisationPreviews
 import com.organisation.ui.attendance.AttendanceScreen
 import com.organisation.ui.common.components.home_tabs.TabItemSaver
 import com.organisation.ui.employee.model.Tabs
+import com.organisation.ui.navigation.Destination
+import com.organisation.ui.navigation.NavAction
 import com.organisation.ui.theme.AppButtonColor
 import com.organisation.ui.theme.AppPrimaryColor
 import com.organisation.ui.theme.OrganisationTheme
 
 @Composable
 fun EmployeeHomeScreen(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    navAction: NavAction
 ) {
     var selectedTab by rememberSaveable(stateSaver = TabItemSaver) {
         mutableStateOf(Tabs.home)
@@ -101,6 +104,7 @@ fun EmployeeHomeScreen(
         ) {
             when (selectedTab) {
                 Tabs.attendance -> AttendanceScreen(
+                    navAction = navAction,
                     navigateToPendingRequestScreen = {
 
                     })
@@ -111,10 +115,16 @@ fun EmployeeHomeScreen(
     }
 }
 
+private object PreviewNavAction : NavAction {
+    override fun navigate(destination: Destination) {}
+    override fun navigateClearPrevious(destination: Destination) {}
+    override fun popBackStack() {}
+}
+
 @OrganisationPreviews
 @Composable
 fun EmployeeHomeScreenPreview() {
     OrganisationTheme {
-        EmployeeHomeScreen()
+        EmployeeHomeScreen(navAction = PreviewNavAction)
     }
 }

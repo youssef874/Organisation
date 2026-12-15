@@ -13,10 +13,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.organisation.domaine.attendance.FakeAttendanceRepository
+import com.organisation.ui.attendance.features.requestoff.model.RequestOffDestination
+import com.organisation.ui.attendance.model.AttendanceDayRecordUiState
+import com.organisation.ui.attendance.model.AttendanceEvent
 import com.organisation.ui.attendance.model.AttendanceTestTags
+import com.organisation.ui.attendance.model.AttendanceUiState
 import com.organisation.ui.attendance.model.CalenderDisplayMode
 import com.organisation.ui.attendance.viewmodel.AttendanceViewModel
 import com.organisation.ui.common.components.CommonCalendarTestTags
+import com.organisation.ui.navigation.Destination
+import com.organisation.ui.navigation.NavAction
 import com.organisation.ui.pendinglist.viewmodel.PendingListViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -26,12 +32,27 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
 @RunWith(AndroidJUnit4::class)
 class AttendanceTestWithViewModel {
+
+    private class FakeNavAction : NavAction {
+        var navigatedTo: Destination? = null
+
+        override fun navigate(destination: Destination) {
+            navigatedTo = destination
+        }
+
+        override fun navigateClearPrevious(destination: Destination) {
+            navigatedTo = destination
+        }
+
+        override fun popBackStack() {}
+    }
 
     private val context = ApplicationProvider.getApplicationContext<Application>()
 
@@ -46,6 +67,7 @@ class AttendanceTestWithViewModel {
 
         rule.setContent {
             AttendanceScreen(
+                navAction = FakeNavAction(),
                 viewModel = viewModel,
                 pendingListViewModel = pendingListViewModel
             )
@@ -79,6 +101,7 @@ class AttendanceTestWithViewModel {
 
         rule.setContent {
             AttendanceScreen(
+                navAction = FakeNavAction(),
                 viewModel = viewModel,
                 pendingListViewModel = pendingListViewModel
             )
@@ -118,6 +141,7 @@ class AttendanceTestWithViewModel {
 
         rule.setContent {
             AttendanceScreen(
+                navAction = FakeNavAction(),
                 viewModel = viewModel,
                 pendingListViewModel = pendingListViewModel
             )
@@ -181,6 +205,7 @@ class AttendanceTestWithViewModel {
 
         rule.setContent {
             AttendanceScreen(
+                navAction = FakeNavAction(),
                 viewModel = viewModel,
                 pendingListViewModel = pendingListViewModel
             )
@@ -231,6 +256,7 @@ class AttendanceTestWithViewModel {
         try {
             rule.setContent {
                 AttendanceScreen(
+                    navAction = FakeNavAction(),
                     viewModel = viewModel,
                     pendingListViewModel = pendingListViewModel
                 )
@@ -269,6 +295,7 @@ class AttendanceTestWithViewModel {
         try {
             rule.setContent {
                 AttendanceScreen(
+                    navAction = FakeNavAction(),
                     viewModel = viewModel,
                     pendingListViewModel = pendingListViewModel
                 )
@@ -322,6 +349,7 @@ class AttendanceTestWithViewModel {
 
         rule.setContent {
             AttendanceScreen(
+                navAction = FakeNavAction(),
                 viewModel = viewModel,
                 pendingListViewModel = pendingListViewModel
             )
@@ -344,6 +372,7 @@ class AttendanceTestWithViewModel {
 
         rule.setContent {
             AttendanceScreen(
+                navAction = FakeNavAction(),
                 viewModel = viewModel,
                 pendingListViewModel = pendingListViewModel
             )
@@ -373,6 +402,7 @@ class AttendanceTestWithViewModel {
 
         rule.setContent {
             AttendanceScreen(
+                navAction = FakeNavAction(),
                 viewModel = viewModel,
                 pendingListViewModel = pendingListViewModel
             )
@@ -398,6 +428,53 @@ class AttendanceTestWithViewModel {
 
         assertFalse(isVisible)
         rule.onNodeWithTag(AttendanceTestTags.REQUEST_OFF_BUTTON).assertDoesNotExist()
+    }
+
+    @Test
+    fun attendanceScreen_requestOffButton_navigatesToRequestOffDestinationWithSelectedDay() = runTest {
+        val repository = FakeAttendanceRepository()
+        val viewModel = AttendanceViewModel(context, repository)
+        val pendingListViewModel = PendingListViewModel(context)
+        val navAction = FakeNavAction()
+
+        rule.setContent {
+            AttendanceScreen(
+                navAction = navAction,
+                viewModel = viewModel,
+                pendingListViewModel = pendingListViewModel
+            )
+        }
+
+        rule.awaitIdle()
+
+        // Select a future day (outside the fake repository's dummy records,
+        // so it resolves to a None-status record with REQUEST_LEAVE actions)
+        var expectedDate = LocalDate.now().plusMonths(1)
+        while (expectedDate.dayOfWeek == DayOfWeek.SATURDAY ||
+            expectedDate.dayOfWeek == DayOfWeek.SUNDAY
+        ) {
+            expectedDate = expectedDate.plusDays(1)
+        }
+        viewModel.onEvent(
+            AttendanceEvent.NewDaySelected(
+                AttendanceDayRecordUiState(
+                    date = expectedDate,
+                    status = AttendanceUiState.None
+                )
+            )
+        )
+        rule.awaitIdle()
+
+        rule.onNodeWithTag(AttendanceTestTags.REQUEST_OFF_BUTTON).assertIsDisplayed()
+        rule.onNodeWithTag(AttendanceTestTags.REQUEST_OFF_BUTTON).performClick()
+        rule.awaitIdle()
+
+        val destination = navAction.navigatedTo
+        assertTrue(destination is RequestOffDestination)
+        assertEquals(
+            expectedDate,
+            destination?.metadata?.get(RequestOffDestination.CURRENT_DAY_KEY)
+        )
     }
 }
 

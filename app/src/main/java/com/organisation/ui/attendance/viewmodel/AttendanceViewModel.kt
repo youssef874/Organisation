@@ -314,10 +314,6 @@ class AttendanceViewModel @Inject constructor(
                 handleFilterRecordsByEvent(event)
             }
 
-            is AttendanceEvent.RequestOff -> {
-                handleRequestOffEvent()
-            }
-
             is AttendanceEvent.CancelRequest -> {
                 handleCancelRequestEvent()
             }
@@ -384,16 +380,6 @@ class AttendanceViewModel @Inject constructor(
         viewModelScope.launch {
             attendanceRepository.cancelDayOffRequest(selectedDay.value.date)
         }
-    }
-
-    private fun handleRequestOffEvent() {
-        LoggerHelper.logger.d(
-            TAG,
-            "$CLASS_NAME|handleRequestOffEvent|selected day: ${_selectedDay.value}"
-        )
-        //TODO
-        //val updatedRecord = selectedDay.value.copy(status = AttendanceStatus.Pending)
-        //_selectedDay.value = updatedRecord
     }
 
     private fun handleFilterRecordsByEvent(event: AttendanceEvent.FilterRecordsBy) {
