@@ -53,7 +53,7 @@ fun RequestOffScreenContent(
     calendarMonth: StateFlow<LocalDate>,
     calendarDaysMap: StateFlow<Map<LocalDate, AttendanceDayRecordUiState>>,
     isCalendarLoading: StateFlow<Boolean>,
-    currentDayRecord: StateFlow<AttendanceDayRecordUiState?>,
+    currentDayRecord: StateFlow<AttendanceDayRecordUiState>,
     isFormEnabled: Boolean = true,
     isFormLoading: Boolean = false,
     selectedDuration: StateFlow<LeaveDuration>,
@@ -170,7 +170,7 @@ private fun RequestOffScreenContentPreviewContent(
     calendarMonth: LocalDate = LocalDate.now().withDayOfMonth(1),
     calendarDaysMap: Map<LocalDate, AttendanceDayRecordUiState> = emptyMap(),
     isCalendarLoading: Boolean = false,
-    currentDayRecord: AttendanceDayRecordUiState? = AttendanceDayRecordUiState(
+    currentDayRecord: AttendanceDayRecordUiState = AttendanceDayRecordUiState(
         date = LocalDate.of(2025, 6, 23),
         status = AttendanceUiState.None
     ),

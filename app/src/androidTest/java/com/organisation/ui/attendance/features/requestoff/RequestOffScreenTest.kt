@@ -433,25 +433,11 @@ class RequestOffScreenTest {
 
 
     @Test
-    fun requestOffScreen_noDaySelected_showsSelectDateAndPlaceholderCard() {
-        val fixture = Fixture()
-        fixture.currentDayRecord.value = null
-        fixture.setPortraitContent()
-
-        assertEquals(null, fixture.currentDayRecord.value)
-        dateSelectorButton.assertIsDisplayed()
-
-        scrollToTag(RequestOffTestTags.SELECTED_DAY_INFO_CARD)
-        rule.onNodeWithTag(RequestOffTestTags.SELECTED_DAY_INFO_CARD).assertIsDisplayed()
-        rule.onNodeWithTag(AttendanceTestTags.ATTENDANCE_STATUS_BADGE).assertDoesNotExist()
-    }
-
-    @Test
     fun requestOffScreen_daySelectedNone_showsRecordCardWithoutMetrics() {
         val fixture = Fixture()
         fixture.setPortraitContent()
 
-        assertEquals(AttendanceUiState.None, fixture.currentDayRecord.value?.status)
+        assertEquals(AttendanceUiState.None, fixture.currentDayRecord.value.status)
         dateSelectorButton.assertIsDisplayed()
 
         scrollToTag(RequestOffTestTags.SELECTED_DAY_INFO_CARD)
@@ -471,8 +457,8 @@ class RequestOffScreenTest {
         )
         fixture.setPortraitContent()
 
-        assertEquals(AttendanceUiState.InProgress, fixture.currentDayRecord.value?.status)
-        assertEquals("08:41 AM", fixture.currentDayRecord.value?.checkIn)
+        assertEquals(AttendanceUiState.InProgress, fixture.currentDayRecord.value.status)
+        assertEquals("08:41 AM", fixture.currentDayRecord.value.checkIn)
 
         scrollToTag(RequestOffTestTags.SELECTED_DAY_INFO_CARD)
         rule.onNodeWithTag(AttendanceTestTags.ATTENDANCE_STATUS_BADGE).assertExists()
@@ -741,7 +727,7 @@ class RequestOffScreenTest {
         val calendarMonth = MutableStateFlow(LocalDate.of(2025, 6, 1))
         val calendarDaysMap = MutableStateFlow(mapOf(SELECTED_DATE to selectedRecord))
         val isCalendarLoading = MutableStateFlow(false)
-        val currentDayRecord = MutableStateFlow<AttendanceDayRecordUiState?>(selectedRecord)
+        val currentDayRecord = MutableStateFlow<AttendanceDayRecordUiState>(selectedRecord)
         val selectedDuration = MutableStateFlow(LeaveDuration.FULL_DAY)
         val startTime = MutableStateFlow(LocalTime.of(13, 0))
         val endTime = MutableStateFlow(LocalTime.of(17, 0))

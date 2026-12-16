@@ -84,7 +84,7 @@ val AppPendingTextDark = Color(0xFFFCD34D)
 val AppPendingColor = Color(0xFF9E9E9E)
 
 val AppWeekendColor = Color(0xFFF5F5F5)
-val AppNoneColor = Color.White
+val AppNoneColor = Color.Transparent
 val AppCalendarTextWeekendColor = Color.LightGray
 val AppCalendarTextNoneColor = Color.Black.copy(alpha = 0.4f)
 val AppCalendarRegularTextColor = Color.Black

@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.organisation.domaine.attendance.dummyRecords
 import com.organisation.domaine.attendance.sampleStats
 import com.organisation.ui.attendance.AttendanceScreenContent
+import com.organisation.ui.attendance.model.AttendanceDayRecordUiState
 import com.organisation.ui.attendance.model.AttendanceTestTags
 import com.organisation.ui.attendance.model.DateRange
 import com.organisation.ui.attendance.toAttendanceDayRecordUiState
@@ -37,6 +38,7 @@ class AttendanceScreenTest {
             LocalDate.of(2026, 9, 2)
         ).toAttendanceDayRecordUiState())
         val records = MutableStateFlow(dummyRecords.toAttendanceDayRecordUiStates())
+        val pendingRequests = MutableStateFlow(emptyList<AttendanceDayRecordUiState>())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -60,6 +62,7 @@ class AttendanceScreenTest {
                     visibleRange = visibleRange,
                     selectedDay = selectedDay,
                     daysMap = records,
+                    pendingRequests = pendingRequests,
                     isProcessingRequest = isProcessingRequest,
                     isHeaderStatsLoading = isHeaderStatsLoading,
                     isCalendarLoading = isCalendarLoading,
@@ -88,6 +91,7 @@ class AttendanceScreenTest {
             LocalDate.of(2026, 9, 2)
         ).toAttendanceDayRecordUiState())
         val records = MutableStateFlow(dummyRecords.toAttendanceDayRecordUiStates())
+        val pendingRequests = MutableStateFlow(emptyList<AttendanceDayRecordUiState>())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -111,6 +115,7 @@ class AttendanceScreenTest {
                     visibleRange = visibleRange,
                     selectedDay = selectedDay,
                     daysMap = records,
+                    pendingRequests = pendingRequests,
                     isProcessingRequest = isProcessingRequest,
                     isHeaderStatsLoading = isHeaderStatsLoading,
                     isCalendarLoading = isCalendarLoading,
@@ -139,6 +144,7 @@ class AttendanceScreenTest {
             LocalDate.of(2026, 9, 2)
         ).toAttendanceDayRecordUiState())
         val records = MutableStateFlow(dummyRecords.toAttendanceDayRecordUiStates())
+        val pendingRequests = MutableStateFlow(emptyList<AttendanceDayRecordUiState>())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -162,6 +168,7 @@ class AttendanceScreenTest {
                     visibleRange = visibleRange,
                     selectedDay = selectedDay,
                     daysMap = records,
+                    pendingRequests = pendingRequests,
                     isProcessingRequest = isProcessingRequest,
                     isHeaderStatsLoading = isHeaderStatsLoading,
                     isCalendarLoading = isCalendarLoading,

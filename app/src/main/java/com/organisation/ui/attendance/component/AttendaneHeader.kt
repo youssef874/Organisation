@@ -7,6 +7,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,18 +62,17 @@ fun AttendanceHeader(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun AttendanceStatCard(
+private fun StatCardContainer(
     modifier: Modifier = Modifier,
-    isLoading: Boolean = false,
-    isCompact: Boolean = false,
-    stat: AttendanceStat,
-    onStatCardClicked: (AttendanceUiState) -> Unit
+    isCompact: Boolean,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
 ) {
     val isDarkMode = isSystemInDarkTheme()
     Card(
         modifier = modifier
             .testTag(AttendanceTestTags.STAT_CARD)
-            .clickable(enabled = !isLoading) { onStatCardClicked(stat.attendanceStatus) },
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         shape = RoundedCornerShape(14.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         colors = CardDefaults.cardColors().copy(
@@ -87,56 +87,79 @@ fun AttendanceStatCard(
                     horizontal = if (isCompact) 2.dp else 6.dp
                 ),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            if (isLoading) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag(AttendanceTestTags.STATS_LOADING_INDICATOR),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(if (isCompact) 20.dp else 32.dp, if (isCompact) 14.dp else 24.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .shimmerEffect()
-                    )
-                    Spacer(Modifier.height(if (isCompact) 2.dp else 8.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(if (isCompact) 28.dp else 48.dp, if (isCompact) 6.dp else 10.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .shimmerEffect()
-                    )
-                }
-            } else {
-                Text(
-                    text = stat.value,
-                    color = stat.valueColor,
-                    fontSize = if (isCompact) 16.sp else 24.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = stat.label,
-                    fontSize = if (isCompact) 7.sp else 9.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
+            verticalArrangement = Arrangement.Center,
+            content = content
+        )
     }
 }
 
 @Composable
-fun AttendanceStatsRow(
+fun AttendanceStatCard(
     modifier: Modifier = Modifier,
-    isLoading: StateFlow<Boolean> ,
     isCompact: Boolean = false,
-    stats: StateFlow<List<AttendanceStat>>,
+    stat: AttendanceStat,
     onStatCardClicked: (AttendanceUiState) -> Unit
+) {
+    StatCardContainer(
+        modifier = modifier,
+        isCompact = isCompact,
+        onClick = { onStatCardClicked(stat.attendanceStatus) }
+    ) {
+        Text(
+            text = stat.value,
+            color = stat.valueColor,
+            fontSize = if (isCompact) 16.sp else 24.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = stat.label,
+            fontSize = if (isCompact) 7.sp else 9.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun AttendanceStatSkeletonCard(
+    modifier: Modifier = Modifier,
+    isCompact: Boolean = false
+) {
+    StatCardContainer(
+        modifier = modifier,
+        isCompact = isCompact
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(AttendanceTestTags.STATS_LOADING_INDICATOR),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(if (isCompact) 20.dp else 32.dp, if (isCompact) 14.dp else 24.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .shimmerEffect()
+            )
+            Spacer(Modifier.height(if (isCompact) 2.dp else 8.dp))
+            Box(
+                modifier = Modifier
+                    .size(if (isCompact) 28.dp else 48.dp, if (isCompact) 6.dp else 10.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .shimmerEffect()
+            )
+        }
+    }
+}
+
+private const val SKELETON_STAT_COUNT = 4
+
+@Composable
+private fun AttendanceStatsSkeletonRow(
+    modifier: Modifier = Modifier,
+    isCompact: Boolean = false
 ) {
     Row(
         modifier = modifier
@@ -144,17 +167,46 @@ fun AttendanceStatsRow(
             .testTag(AttendanceTestTags.ATTENDANCE_ROW),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        stats.collectAsStateWithLifecycle().value.forEach { stat ->
-            AttendanceStatCard(
-                stat = stat.copy(
-                    valueColor = stat.attendanceStatus.color,
-                    label = stringResource(stat.attendanceStatus.stringRes)
-                ),
+        repeat(SKELETON_STAT_COUNT) {
+            AttendanceStatSkeletonCard(
                 modifier = Modifier.weight(1f),
-                isLoading = isLoading.collectAsStateWithLifecycle().value,
-                isCompact = isCompact,
-                onStatCardClicked = onStatCardClicked
+                isCompact = isCompact
             )
+        }
+    }
+}
+
+@Composable
+fun AttendanceStatsRow(
+    modifier: Modifier = Modifier,
+    isLoading: StateFlow<Boolean>,
+    isCompact: Boolean = false,
+    stats: StateFlow<List<AttendanceStat>>,
+    onStatCardClicked: (AttendanceUiState) -> Unit
+) {
+    if (isLoading.collectAsStateWithLifecycle().value) {
+        AttendanceStatsSkeletonRow(
+            modifier = modifier,
+            isCompact = isCompact
+        )
+    } else {
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .testTag(AttendanceTestTags.ATTENDANCE_ROW),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            stats.collectAsStateWithLifecycle().value.forEach { stat ->
+                AttendanceStatCard(
+                    stat = stat.copy(
+                        valueColor = stat.attendanceStatus.color,
+                        label = stringResource(stat.attendanceStatus.stringRes)
+                    ),
+                    modifier = Modifier.weight(1f),
+                    isCompact = isCompact,
+                    onStatCardClicked = onStatCardClicked
+                )
+            }
         }
     }
 }
@@ -162,7 +214,7 @@ fun AttendanceStatsRow(
 @Composable
 fun AttendanceHeaderWithStats(
     modifier: Modifier = Modifier,
-    isLoading: StateFlow<Boolean> = MutableStateFlow(false),
+    isLoading: StateFlow<Boolean>,
     stats: StateFlow<List<AttendanceStat>>,
     onStatCardClicked: (AttendanceUiState) -> Unit
 ) {
@@ -189,7 +241,7 @@ fun AttendanceHeaderWithStats(
 @Composable
 fun HorizontalAttendanceHeaderWithStats(
     modifier: Modifier = Modifier,
-    isLoading: StateFlow<Boolean> = MutableStateFlow(false),
+    isLoading: StateFlow<Boolean>,
     stats: StateFlow<List<AttendanceStat>>,
     onStatCardClicked: (AttendanceUiState) -> Unit
 ) {
@@ -220,11 +272,13 @@ fun HorizontalAttendanceHeaderWithStats(
 @Composable
 fun AttendanceHeaderWithStatsPreview() {
     val stats = remember { MutableStateFlow(sampleStats) }
+    val isLoading = remember { MutableStateFlow(false) }
     OrganisationTheme {
         Scaffold { _ ->
             AttendanceHeaderWithStats(
                 stats = stats,
-                onStatCardClicked = {}
+                onStatCardClicked = {},
+                isLoading = isLoading
             )
         }
     }
@@ -235,11 +289,14 @@ fun AttendanceHeaderWithStatsPreview() {
 @Composable
 fun HorizontalAttendanceHeaderWithStatsPreview() {
     val stats = remember { MutableStateFlow(sampleStats) }
+    val isLoading = remember { MutableStateFlow(false) }
     OrganisationTheme {
         Scaffold { _ ->
             HorizontalAttendanceHeaderWithStats(
+                modifier = Modifier,
                 stats = stats,
-                onStatCardClicked = {}
+                onStatCardClicked = {},
+                isLoading = isLoading
             )
         }
     }

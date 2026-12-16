@@ -4,11 +4,13 @@ import android.content.res.Configuration
 import android.view.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -70,6 +72,7 @@ class LandscapeAttendanceScreenTest {
     private val actionButtonLoadingIndicator get() = rule.onNodeWithTag(AttendanceTestTags.ACTION_BUTTONS_LOADING_INDICATOR)
 
     private val landscapeScreen get() = rule.onNodeWithTag(AttendanceTestTags.LANDSCAPE_SCREEN)
+    private val statsLoadingIndicators get() = rule.onAllNodesWithTag(AttendanceTestTags.STATS_LOADING_INDICATOR)
 
     @Test
     fun landscapeAttendanceScreen_whenLoaded_displaysCorrectComponents() {
@@ -78,6 +81,7 @@ class LandscapeAttendanceScreenTest {
             LocalDate.of(2026, 9, 2)
         ).toAttendanceDayRecordUiState())
         val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status.toUiState().actions == AttendanceUiState.AttendanceActions.CANCEL_LEAVE_LEAVE }.values.toList().toAttendanceDayRecordUiStates())
+        val daysMap = MutableStateFlow(dummyRecords.toAttendanceDayRecordUiStates())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -98,6 +102,7 @@ class LandscapeAttendanceScreenTest {
                     stats = stats,
                     visibleRange = visibleRange,
                     selectedDay = selectedDay,
+                    daysMap = daysMap,
                     pendingRequests = pendingRequests,
                     isProcessingRequest = isProcessingRequest,
                     isHeaderStatsLoading = isHeaderStatsLoading,
@@ -126,6 +131,7 @@ class LandscapeAttendanceScreenTest {
             LocalDate.of(2026, 9, 2)
         ).toAttendanceDayRecordUiState())
         val pendingRequests = MutableStateFlow(emptyList<AttendanceDayRecordUiState>())
+        val daysMap = MutableStateFlow(dummyRecords.toAttendanceDayRecordUiStates())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(true)
         val isCalendarLoading = MutableStateFlow(true)
@@ -146,6 +152,7 @@ class LandscapeAttendanceScreenTest {
                     stats = stats,
                     visibleRange = visibleRange,
                     selectedDay = selectedDay,
+                    daysMap = daysMap,
                     pendingRequests = pendingRequests,
                     isProcessingRequest = isProcessingRequest,
                     isHeaderStatsLoading = isHeaderStatsLoading,
@@ -162,6 +169,7 @@ class LandscapeAttendanceScreenTest {
 
         weeklyCalendarLoadingIndicator.assertIsDisplayed()
         actionButtonLoadingIndicator.assertIsDisplayed()
+        statsLoadingIndicators.assertCountEquals(4)
     }
 
     @Test
@@ -171,6 +179,7 @@ class LandscapeAttendanceScreenTest {
             LocalDate.of(2026, 9, 2)
         ).toAttendanceDayRecordUiState())
         val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status.toUiState().actions == AttendanceUiState.AttendanceActions.CANCEL_LEAVE_LEAVE }.values.toList().toAttendanceDayRecordUiStates())
+        val daysMap = MutableStateFlow(dummyRecords.toAttendanceDayRecordUiStates())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -194,6 +203,7 @@ class LandscapeAttendanceScreenTest {
                     stats = stats,
                     visibleRange = visibleRange,
                     selectedDay = selectedDay,
+                    daysMap = daysMap,
                     pendingRequests = pendingRequests,
                     isProcessingRequest = isProcessingRequest,
                     isHeaderStatsLoading = isHeaderStatsLoading,
@@ -240,6 +250,7 @@ class LandscapeAttendanceScreenTest {
             LocalDate.of(2026, 9, 2)
         ).toAttendanceDayRecordUiState())
         val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status.toUiState().actions == AttendanceUiState.AttendanceActions.CANCEL_LEAVE_LEAVE }.values.toList().toAttendanceDayRecordUiStates())
+        val daysMap = MutableStateFlow(dummyRecords.toAttendanceDayRecordUiStates())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -262,6 +273,7 @@ class LandscapeAttendanceScreenTest {
                     stats = stats,
                     visibleRange = visibleRange,
                     selectedDay = selectedDay,
+                    daysMap = daysMap,
                     pendingRequests = pendingRequests,
                     isProcessingRequest = isProcessingRequest,
                     isHeaderStatsLoading = isHeaderStatsLoading,
@@ -287,6 +299,7 @@ class LandscapeAttendanceScreenTest {
             LocalDate.of(2026, 9, 7)
         ).toAttendanceDayRecordUiState()) // Pending
         val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status.toUiState().actions == AttendanceUiState.AttendanceActions.CANCEL_LEAVE_LEAVE }.values.toList().toAttendanceDayRecordUiStates())
+        val daysMap = MutableStateFlow(dummyRecords.toAttendanceDayRecordUiStates())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -308,6 +321,7 @@ class LandscapeAttendanceScreenTest {
                     stats = stats,
                     visibleRange = visibleRange,
                     selectedDay = selectedDay,
+                    daysMap = daysMap,
                     pendingRequests = pendingRequests,
                     isProcessingRequest = isProcessingRequest,
                     isHeaderStatsLoading = isHeaderStatsLoading,
@@ -333,6 +347,7 @@ class LandscapeAttendanceScreenTest {
             LocalDate.of(2026, 9, 7)
         ).toAttendanceDayRecordUiState()) // Pending
         val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status.toUiState().actions == AttendanceUiState.AttendanceActions.CANCEL_LEAVE_LEAVE }.values.toList().toAttendanceDayRecordUiStates())
+        val daysMap = MutableStateFlow(dummyRecords.toAttendanceDayRecordUiStates())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -353,6 +368,7 @@ class LandscapeAttendanceScreenTest {
                     stats = stats,
                     visibleRange = visibleRange,
                     selectedDay = selectedDay,
+                    daysMap = daysMap,
                     pendingRequests = pendingRequests,
                     isProcessingRequest = isProcessingRequest,
                     isHeaderStatsLoading = isHeaderStatsLoading,
@@ -382,6 +398,7 @@ class LandscapeAttendanceScreenTest {
             )
         )
         val pendingRequests = MutableStateFlow(dummyRecords.filter { it.value.status.toUiState().actions == AttendanceUiState.AttendanceActions.CANCEL_LEAVE_LEAVE }.values.toList().toAttendanceDayRecordUiStates())
+        val daysMap = MutableStateFlow(dummyRecords.toAttendanceDayRecordUiStates())
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -404,6 +421,7 @@ class LandscapeAttendanceScreenTest {
                     stats = stats,
                     visibleRange = visibleRange,
                     selectedDay = selectedDay,
+                    daysMap = daysMap,
                     pendingRequests = pendingRequests,
                     isProcessingRequest = isProcessingRequest,
                     isHeaderStatsLoading = isHeaderStatsLoading,

@@ -26,10 +26,8 @@ import com.organisation.ui.attendance.features.requestoff.model.LeaveDuration
 import com.organisation.ui.attendance.features.requestoff.model.PayCoverageOptionUiModel
 import com.organisation.ui.attendance.features.requestoff.model.TimePickerTarget
 import com.organisation.ui.attendance.model.AttendanceDayRecordUiState
-import com.organisation.ui.attendance.model.AttendanceUiState
 import com.organisation.ui.common.components.DateSelectorField
 import com.organisation.ui.common.components.OrgTimePickerDialog
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.LocalDate
 import java.time.LocalTime
@@ -58,14 +56,14 @@ internal fun RequestOffTopBar(
 @Composable
 internal fun RequestOffDateSelectorField(
     modifier: Modifier = Modifier,
-    currentDayRecord: StateFlow<AttendanceDayRecordUiState?>,
+    currentDayRecord: StateFlow<AttendanceDayRecordUiState>,
     isLoading: Boolean = false,
     onDaySelected: () -> Unit,
 ) {
     val record by currentDayRecord.collectAsStateWithLifecycle()
     DateSelectorField(
         modifier = modifier,
-        selectedDate = record?.date,
+        selectedDate = record.date,
         enabled = true,
         isLoading = isLoading,
         onClick = onDaySelected
@@ -75,7 +73,7 @@ internal fun RequestOffDateSelectorField(
 @Composable
 internal fun RequestOffSelectedDayInfoCard(
     modifier: Modifier = Modifier,
-    currentDayRecord: StateFlow<AttendanceDayRecordUiState?>,
+    currentDayRecord: StateFlow<AttendanceDayRecordUiState>,
     isLoading: Boolean = false,
 ) {
     val record by currentDayRecord.collectAsStateWithLifecycle()
@@ -182,7 +180,7 @@ internal fun RequestOffDatePickerOverlay(
     calendarMonth: StateFlow<LocalDate>,
     calendarDaysMap: StateFlow<Map<LocalDate, AttendanceDayRecordUiState>>,
     isCalendarLoading: StateFlow<Boolean>,
-    currentDayRecord: StateFlow<AttendanceDayRecordUiState?>,
+    currentDayRecord: StateFlow<AttendanceDayRecordUiState>,
     onCalendarDaySelected: (AttendanceDayRecordUiState) -> Unit,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
@@ -190,16 +188,6 @@ internal fun RequestOffDatePickerOverlay(
 ) {
     val show by showDatePicker.collectAsStateWithLifecycle()
     if (!show) return
-    val record by currentDayRecord.collectAsStateWithLifecycle()
-    val fallbackRecord = remember(record) {
-        MutableStateFlow(
-            record ?: AttendanceDayRecordUiState(
-                id = LocalDate.now().toEpochDay(),
-                date = LocalDate.now(),
-                status = AttendanceUiState.None
-            )
-        )
-    }
 
     Box(
         modifier = Modifier
@@ -220,7 +208,7 @@ internal fun RequestOffDatePickerOverlay(
                     onClick = {}
                 ),
             month = calendarMonth,
-            currentDay = fallbackRecord,
+            currentDay = currentDayRecord,
             daysMap = calendarDaysMap,
             isLoading = isCalendarLoading,
             onRecordClick = onCalendarDaySelected,

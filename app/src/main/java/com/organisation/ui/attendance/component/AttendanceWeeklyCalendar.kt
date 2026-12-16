@@ -10,7 +10,6 @@ import com.organisation.ui.attendance.model.AttendanceUiState
 import com.organisation.ui.attendance.model.DateRange
 import com.organisation.ui.common.components.CommonWeeklyCalendarWidget
 import com.organisation.ui.common.toCalendarEvents
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.LocalDate
 
@@ -19,8 +18,8 @@ fun AttendanceWeeklyCalendar(
     modifier: Modifier = Modifier,
     visibleRange: StateFlow<DateRange>,
     currentDay: StateFlow<AttendanceDayRecordUiState>,
-    daysMap: StateFlow<Map<LocalDate, AttendanceDayRecordUiState>> = MutableStateFlow(emptyMap()),
-    isLoading: StateFlow<Boolean> = MutableStateFlow(false),
+    daysMap: StateFlow<Map<LocalDate, AttendanceDayRecordUiState>>,
+    isLoading: StateFlow<Boolean>,
     onRecordClick: (AttendanceDayRecordUiState) -> Unit,
     onPreviousWeek: () -> Unit = {},
     onNextWeek: () -> Unit = {}

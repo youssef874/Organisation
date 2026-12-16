@@ -9,17 +9,16 @@ import com.organisation.ui.attendance.model.AttendanceDayRecordUiState
 import com.organisation.ui.attendance.model.AttendanceUiState
 import com.organisation.ui.common.components.CommonCalendarWidget
 import com.organisation.ui.common.toCalendarEvents
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.LocalDate
 
 @Composable
 fun AttendanceMonthlyCalendar(
     modifier: Modifier = Modifier,
-    month: StateFlow<LocalDate> = MutableStateFlow(LocalDate.now()),
+    month: StateFlow<LocalDate>,
     currentDay: StateFlow<AttendanceDayRecordUiState>,
-    daysMap: StateFlow<Map<LocalDate, AttendanceDayRecordUiState>> = MutableStateFlow(emptyMap()),
-    isLoading: StateFlow<Boolean> = MutableStateFlow(false),
+    daysMap: StateFlow<Map<LocalDate, AttendanceDayRecordUiState>>,
+    isLoading: StateFlow<Boolean>,
     onRecordClick: (AttendanceDayRecordUiState) -> Unit,
     onPreviousMonth: () -> Unit = {},
     onNextMonth: () -> Unit = {}

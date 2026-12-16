@@ -173,9 +173,8 @@ class AttendanceViewModel @Inject constructor(
                 .collectLatest { year ->
                     LoggerHelper.logger.d(
                         TAG,
-                        "$CLASS_NAME|observeAttendingStats|year: $year"
+                        "$CLASS_NAME|observeAttendingStats|year: $year, isHeaderStatsLoading: ${isHeaderStatsLoading.value}"
                     )
-                    _isHeaderStatsLoading.update { true }
                     combine(
                         attendanceRepository.observeUserAttendanceStatusReport(
                             year = year,
@@ -217,12 +216,12 @@ class AttendanceViewModel @Inject constructor(
                     ) {
                         it.toList()
                     }.collect { list ->
-                        LoggerHelper.logger.d(
-                            TAG,
-                            "$CLASS_NAME|observeAttendingStats| $list"
-                        )
                         _attendingStats.update { list }
                         _isHeaderStatsLoading.update { false }
+                        LoggerHelper.logger.d(
+                            TAG,
+                            "$CLASS_NAME|observeAttendingStats| $list, isHeaderStatsLoading: ${isHeaderStatsLoading.value}"
+                        )
                     }
                 }
         }
@@ -276,7 +275,7 @@ class AttendanceViewModel @Inject constructor(
         MutableStateFlow(value = false)
     val isProcessingRequest: StateFlow<Boolean> = _isProcessingRequest.asStateFlow()
 
-    private val _isHeaderStatsLoading = MutableStateFlow(value = false)
+    private val _isHeaderStatsLoading = MutableStateFlow(value = true)
     val isHeaderStatsLoading: StateFlow<Boolean> = _isHeaderStatsLoading.asStateFlow()
 
     private val _isCalendarLoading = MutableStateFlow(value = false)

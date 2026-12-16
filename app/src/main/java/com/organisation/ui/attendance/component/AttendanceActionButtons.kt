@@ -44,9 +44,9 @@ import java.time.LocalDate
 fun AttendanceActionButtons(
     modifier: Modifier = Modifier,
     record: StateFlow<AttendanceDayRecordUiState>,
-    isProcessing: StateFlow<Boolean> = MutableStateFlow(false),
-    isLoading: StateFlow<Boolean> = MutableStateFlow(false),
-    isVisible: StateFlow<Boolean> = MutableStateFlow(true),
+    isProcessing: StateFlow<Boolean>,
+    isLoading: StateFlow<Boolean>,
+    isVisible: StateFlow<Boolean>,
     onRequestOff: () -> Unit,
     cancelRequest: () -> Unit
 ) {
@@ -134,6 +134,9 @@ fun AttendanceActionButtonsAbsentOrPresentPreview() {
                             status = AttendanceUiState.Absent
                         )
                     ),
+                    isProcessing = MutableStateFlow(false),
+                    isLoading = MutableStateFlow(false),
+                    isVisible = MutableStateFlow(true),
                     onRequestOff = {},
                     cancelRequest = {}
                 )
@@ -157,6 +160,9 @@ fun AttendanceActionButtonsPendingPreview() {
                     )
                 ),
                 modifier = Modifier.padding(innerPadding),
+                isProcessing = MutableStateFlow(false),
+                isLoading = MutableStateFlow(false),
+                isVisible = MutableStateFlow(true),
                 onRequestOff = {},
                 cancelRequest = {}
             )
@@ -180,6 +186,9 @@ fun AttendanceActionButtonsRequestInProgressPreview() {
                     )
                 ),
                 modifier = Modifier.padding(innerPadding),
+                isProcessing = MutableStateFlow(false),
+                isLoading = MutableStateFlow(false),
+                isVisible = MutableStateFlow(true),
                 onRequestOff = {},
                 cancelRequest = {}
             )
@@ -201,6 +210,8 @@ fun AttendanceActionButtonsLoadingPreview() {
                     )
                 ),
                 isLoading = MutableStateFlow(true),
+                isProcessing = MutableStateFlow(false),
+                isVisible = MutableStateFlow(true),
                 modifier = Modifier.padding(innerPadding),
                 onRequestOff = {},
                 cancelRequest = {}

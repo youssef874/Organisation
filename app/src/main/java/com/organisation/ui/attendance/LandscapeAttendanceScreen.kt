@@ -50,12 +50,12 @@ fun LandscapeAttendanceScreenContent(
     stats: StateFlow<List<AttendanceStat>>,
     visibleRange: StateFlow<DateRange>,
     selectedDay: StateFlow<AttendanceDayRecordUiState>,
-    daysMap: StateFlow<Map<LocalDate, AttendanceDayRecordUiState>> = MutableStateFlow(emptyMap()),
-    pendingRequests: StateFlow<List<AttendanceDayRecordUiState>> = MutableStateFlow(emptyList()),
+    daysMap: StateFlow<Map<LocalDate, AttendanceDayRecordUiState>>,
+    pendingRequests: StateFlow<List<AttendanceDayRecordUiState>>,
     isProcessingRequest: StateFlow<Boolean>,
-    isHeaderStatsLoading: StateFlow<Boolean> = MutableStateFlow(false),
-    isCalendarLoading: StateFlow<Boolean> = MutableStateFlow(false),
-    isPendingListLoading: StateFlow<Boolean> = MutableStateFlow(false),
+    isHeaderStatsLoading: StateFlow<Boolean>,
+    isCalendarLoading: StateFlow<Boolean>,
+    isPendingListLoading: StateFlow<Boolean>,
     isRequestButtonVisible: StateFlow<Boolean>,
     onNewDaySelected: (AttendanceDayRecordUiState) -> Unit,
     onRecordFilterBy: (AttendanceUiState) -> Unit,
@@ -192,6 +192,9 @@ private fun LandscapeAttendanceScreenPreview() {
         )
     }
     val isProcessingRequest = remember { MutableStateFlow(false) }
+    val isHeaderStatsLoading = remember { MutableStateFlow(false) }
+    val isCalendarLoading = remember { MutableStateFlow(false) }
+    val isPendingListLoading = remember { MutableStateFlow(false) }
     val isRequestButtonVisible = remember { MutableStateFlow(true) }
 
     OrganisationTheme(darkTheme = true) {
@@ -202,6 +205,9 @@ private fun LandscapeAttendanceScreenPreview() {
             daysMap = daysMap,
             pendingRequests = pendingRequests,
             isProcessingRequest = isProcessingRequest,
+            isHeaderStatsLoading = isHeaderStatsLoading,
+            isCalendarLoading = isCalendarLoading,
+            isPendingListLoading = isPendingListLoading,
             isRequestButtonVisible = isRequestButtonVisible,
             onNewDaySelected = {},
             onRecordFilterBy = {},

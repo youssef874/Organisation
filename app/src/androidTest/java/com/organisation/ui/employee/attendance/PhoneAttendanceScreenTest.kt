@@ -1,8 +1,10 @@
 package com.organisation.ui.employee.attendance
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -10,6 +12,7 @@ import com.organisation.domaine.attendance.dummyRecords
 import com.organisation.domaine.attendance.sampleStats
 import com.organisation.ui.attendance.PhoneAttendanceScreen
 import com.organisation.ui.attendance.model.AttendanceDayRecordUiState
+import com.organisation.ui.attendance.model.AttendanceStat
 import com.organisation.ui.attendance.model.AttendanceTestTags
 import com.organisation.ui.attendance.toAttendanceDayRecordUiState
 import com.organisation.ui.attendance.toAttendanceDayRecordUiStates
@@ -41,6 +44,7 @@ class PhoneAttendanceScreenTest {
     private val actionButton get() = rule.onNodeWithTag(AttendanceTestTags.ACTION_BUTTONS)
     private val requestItem get() = rule.onNodeWithTag(AttendanceTestTags.REQUEST_ITEM)
     private val attendanceStatusBadge get() = rule.onNodeWithTag(AttendanceTestTags.ATTENDANCE_STATUS_BADGE)
+    private val statsLoadingIndicators get() = rule.onAllNodesWithTag(AttendanceTestTags.STATS_LOADING_INDICATOR)
 
     @Test
     fun phoneAttendanceScreen_whenLoaded_displaysCorrectComponents() {
@@ -111,6 +115,40 @@ class PhoneAttendanceScreenTest {
         calendarLoadingIndicator.assertIsDisplayed()
         actionButtonLoadingIndicator.assertIsDisplayed()
         attendanceRequestItemLoadingIndicator.assertIsDisplayed()
+        statsLoadingIndicators.assertCountEquals(4)
+    }
+
+    @Test
+    fun phoneAttendanceScreen_whenLoadingWithEmptyStats_showsSkeletonStatCards() {
+        val stats = MutableStateFlow(emptyList<AttendanceStat>())
+        val selectedDay = MutableStateFlow(dummyRecords.values.toList()[2].toAttendanceDayRecordUiState())
+        val daysMap = MutableStateFlow(emptyMap<LocalDate, AttendanceDayRecordUiState>())
+        val isProcessingRequest = MutableStateFlow(false)
+        val isHeaderStatsLoading = MutableStateFlow(true)
+        val isCalendarLoading = MutableStateFlow(false)
+        val isRequestButtonVisible = MutableStateFlow(true)
+        val month = MutableStateFlow(LocalDate.now())
+
+        rule.setContent {
+            PhoneAttendanceScreen(
+                stats = stats,
+                month = month,
+                selectedDayRecord = selectedDay,
+                daysMap = daysMap,
+                isProcessingRequest = isProcessingRequest,
+                isHeaderStatsLoading = isHeaderStatsLoading,
+                isCalendarLoading = isCalendarLoading,
+                isRequestButtonVisible = isRequestButtonVisible,
+                onNewDaySelected = {},
+                onRecordFilterBy = {},
+                onRequestOff = {},
+                cancelRequest = {},
+                navigateToPendingRequestScreen = {}
+            )
+        }
+
+        attendanceHeader.assertIsDisplayed()
+        statsLoadingIndicators.assertCountEquals(4)
     }
 
     @Test

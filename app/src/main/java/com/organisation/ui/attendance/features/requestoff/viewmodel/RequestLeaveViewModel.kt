@@ -73,8 +73,8 @@ class RequestLeaveViewModel @AssistedInject constructor(
     val isCalendarLoading: StateFlow<Boolean> = _isCalendarLoading.asStateFlow()
 
     private val _currentDayRecord =
-        MutableStateFlow<AttendanceDayRecordUiState?>(createRecord(initialDay))
-    val currentDayRecord: StateFlow<AttendanceDayRecordUiState?> =
+        MutableStateFlow<AttendanceDayRecordUiState>(createRecord(initialDay))
+    val currentDayRecord: StateFlow<AttendanceDayRecordUiState> =
         _currentDayRecord.asStateFlow()
 
     private val _selectedDuration = MutableStateFlow(LeaveDuration.FULL_DAY)
@@ -116,7 +116,7 @@ class RequestLeaveViewModel @AssistedInject constructor(
         _currentDayRecord,
         _isSubmitting
     ) { record, submitting ->
-        !submitting && record != null &&
+        !submitting &&
             (record.status is AttendanceUiState.None ||
                 record.status is AttendanceUiState.InProgress)
     }.stateIn(
@@ -214,7 +214,7 @@ class RequestLeaveViewModel @AssistedInject constructor(
     }
 
     private fun handleSubmit() {
-        val record = _currentDayRecord.value ?: return
+        val record = _currentDayRecord.value
         if (!isFormEnabled.value || _isSubmitting.value) return
 
         LoggerHelper.logger.i(

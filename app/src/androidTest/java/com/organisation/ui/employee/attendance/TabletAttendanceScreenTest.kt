@@ -11,6 +11,8 @@ import com.organisation.domaine.attendance.sampleStats
 import com.organisation.ui.attendance.TabletAttendanceScreenContent
 import com.organisation.ui.attendance.model.AttendanceDayRecordUiState
 import com.organisation.ui.attendance.model.AttendanceTestTags
+import com.organisation.ui.attendance.model.AttendanceUiState
+import com.organisation.ui.attendance.model.toUiState
 import com.organisation.ui.attendance.toAttendanceDayRecordUiState
 import com.organisation.ui.attendance.toAttendanceDayRecordUiStates
 import com.organisation.ui.common.components.CommonCalendarTestTags
@@ -45,6 +47,7 @@ class TabletAttendanceScreenTest {
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
         val isPendingListLoading = MutableStateFlow(false)
+        val pendingRequests = MutableStateFlow(emptyList<AttendanceDayRecordUiState>())
         val isRequestButtonVisible = MutableStateFlow(true)
         val month = MutableStateFlow(LocalDate.now())
 
@@ -54,6 +57,7 @@ class TabletAttendanceScreenTest {
                 month = month,
                 selectedDay = selectedDay,
                 daysMap = daysMap,
+                pendingRequests = pendingRequests,
                 isProcessingRequest = isProcessingRequest,
                 isHeaderStatsLoading = isHeaderStatsLoading,
                 isCalendarLoading = isCalendarLoading,
@@ -80,6 +84,7 @@ class TabletAttendanceScreenTest {
         val isHeaderStatsLoading = MutableStateFlow(true)
         val isCalendarLoading = MutableStateFlow(true)
         val isPendingListLoading = MutableStateFlow(true)
+        val pendingRequests = MutableStateFlow(emptyList<AttendanceDayRecordUiState>())
         val isRequestButtonVisible = MutableStateFlow(true)
         val month = MutableStateFlow(LocalDate.now())
 
@@ -89,6 +94,7 @@ class TabletAttendanceScreenTest {
                 month = month,
                 selectedDay = selectedDay,
                 daysMap = daysMap,
+                pendingRequests = pendingRequests,
                 isProcessingRequest = isProcessingRequest,
                 isHeaderStatsLoading = isHeaderStatsLoading,
                 isCalendarLoading = isCalendarLoading,
@@ -113,6 +119,7 @@ class TabletAttendanceScreenTest {
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
         val isPendingListLoading = MutableStateFlow(false)
+        val pendingRequests = MutableStateFlow(emptyList<AttendanceDayRecordUiState>())
         val isRequestButtonVisible = MutableStateFlow(true)
         val month = MutableStateFlow(LocalDate.now())
 
@@ -125,6 +132,7 @@ class TabletAttendanceScreenTest {
                 month = month,
                 selectedDay = selectedDay,
                 daysMap = daysMap,
+                pendingRequests = pendingRequests,
                 isProcessingRequest = isProcessingRequest,
                 isHeaderStatsLoading = isHeaderStatsLoading,
                 isCalendarLoading = isCalendarLoading,
@@ -155,6 +163,7 @@ class TabletAttendanceScreenTest {
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
         val isPendingListLoading = MutableStateFlow(false)
+        val pendingRequests = MutableStateFlow(emptyList<AttendanceDayRecordUiState>())
         val isRequestButtonVisible = MutableStateFlow(true)
         val month = MutableStateFlow(LocalDate.now())
 
@@ -166,6 +175,7 @@ class TabletAttendanceScreenTest {
                 month = month,
                 selectedDay = selectedDay,
                 daysMap = daysMap,
+                pendingRequests = pendingRequests,
                 isProcessingRequest = isProcessingRequest,
                 isHeaderStatsLoading = isHeaderStatsLoading,
                 isCalendarLoading = isCalendarLoading,
@@ -191,6 +201,7 @@ class TabletAttendanceScreenTest {
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
         val isPendingListLoading = MutableStateFlow(false)
+        val pendingRequests = MutableStateFlow(emptyList<AttendanceDayRecordUiState>())
         val isRequestButtonVisible = MutableStateFlow(true)
         val month = MutableStateFlow(LocalDate.now())
 
@@ -202,6 +213,7 @@ class TabletAttendanceScreenTest {
                 month = month,
                 selectedDay = selectedDay,
                 daysMap = daysMap,
+                pendingRequests = pendingRequests,
                 isProcessingRequest = isProcessingRequest,
                 isHeaderStatsLoading = isHeaderStatsLoading,
                 isCalendarLoading = isCalendarLoading,
@@ -223,6 +235,10 @@ class TabletAttendanceScreenTest {
         val stats = MutableStateFlow(sampleStats)
         val selectedDay = MutableStateFlow(dummyRecords.values.toList()[6].toAttendanceDayRecordUiState()) // Pending
         val daysMap = MutableStateFlow(dummyRecords.toAttendanceDayRecordUiStates())
+        val pendingRequests = MutableStateFlow(
+            dummyRecords.filter { it.value.status.toUiState().actions == AttendanceUiState.AttendanceActions.CANCEL_LEAVE_LEAVE }
+                .values.toList().toAttendanceDayRecordUiStates()
+        )
         val isProcessingRequest = MutableStateFlow(false)
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
@@ -236,6 +252,7 @@ class TabletAttendanceScreenTest {
                 month = month,
                 selectedDay = selectedDay,
                 daysMap = daysMap,
+                pendingRequests = pendingRequests,
                 isProcessingRequest = isProcessingRequest,
                 isHeaderStatsLoading = isHeaderStatsLoading,
                 isCalendarLoading = isCalendarLoading,
@@ -260,6 +277,7 @@ class TabletAttendanceScreenTest {
         val isHeaderStatsLoading = MutableStateFlow(false)
         val isCalendarLoading = MutableStateFlow(false)
         val isPendingListLoading = MutableStateFlow(false)
+        val pendingRequests = MutableStateFlow(emptyList<AttendanceDayRecordUiState>())
         val isRequestButtonVisible = MutableStateFlow(true)
         val month = MutableStateFlow(LocalDate.now())
 
@@ -271,6 +289,7 @@ class TabletAttendanceScreenTest {
                 month = month,
                 selectedDay = selectedDay,
                 daysMap = daysMap,
+                pendingRequests = pendingRequests,
                 isProcessingRequest = isProcessingRequest,
                 isHeaderStatsLoading = isHeaderStatsLoading,
                 isCalendarLoading = isCalendarLoading,

@@ -45,10 +45,10 @@ fun PhoneAttendanceScreen(
     stats: StateFlow<List<AttendanceStat>>,
     month: StateFlow<LocalDate>,
     selectedDayRecord: StateFlow<AttendanceDayRecordUiState>,
-    daysMap: StateFlow<Map<LocalDate, AttendanceDayRecordUiState>> = MutableStateFlow(emptyMap()),
+    daysMap: StateFlow<Map<LocalDate, AttendanceDayRecordUiState>>,
     isProcessingRequest: StateFlow<Boolean>,
-    isHeaderStatsLoading: StateFlow<Boolean> = MutableStateFlow(false),
-    isCalendarLoading: StateFlow<Boolean> = MutableStateFlow(false),
+    isHeaderStatsLoading: StateFlow<Boolean>,
+    isCalendarLoading: StateFlow<Boolean>,
     isRequestButtonVisible: StateFlow<Boolean>,
     onNewDaySelected: (AttendanceDayRecordUiState) -> Unit,
     onRecordFilterBy: (AttendanceUiState) -> Unit,
@@ -75,7 +75,7 @@ fun PhoneAttendanceScreen(
                 onStatCardClicked = onRecordFilterBy
             )
             AttendanceMonthlyCalendar(
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
                 month = month,
                 currentDay = selectedDayRecord,
                 daysMap = daysMap,
@@ -138,6 +138,8 @@ private fun PhoneAttendanceScreenPreview() {
     }
     val daysMap = remember { MutableStateFlow(dummyRecords.toAttendanceDayRecordUiStates()) }
     val isProcessingRequest = remember { MutableStateFlow(false) }
+    val isHeaderStatsLoading = remember { MutableStateFlow(false) }
+    val isCalendarLoading = remember { MutableStateFlow(false) }
     val isRequestButtonVisible = remember { MutableStateFlow(true) }
 
     OrganisationTheme {
@@ -148,6 +150,8 @@ private fun PhoneAttendanceScreenPreview() {
                 selectedDayRecord = selectedDayRecord,
                 daysMap = daysMap,
                 isProcessingRequest = isProcessingRequest,
+                isHeaderStatsLoading = isHeaderStatsLoading,
+                isCalendarLoading = isCalendarLoading,
                 isRequestButtonVisible = isRequestButtonVisible,
                 onNewDaySelected = {},
                 onRecordFilterBy = {},
