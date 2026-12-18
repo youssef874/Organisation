@@ -2,10 +2,11 @@ package com.example.orgcore.internal.commun.task
 
 import com.example.orgcore.internal.commun.LoggerHelper
 import com.example.orgcore.internal.commun.executor.RequestExecutor
-import com.example.orgcore.internal.commun.model.RequestConstraint
+import com.example.orgcore.internal.commun.model.RequestOperation
 import com.example.orgcore.internal.commun.model.RequestResult
+import com.example.orgcore.internal.commun.model.RequestRoute
 import com.example.orgcore.internal.commun.model.ServerErrorUtil
-import com.example.orgcore.internal.commun.processor.PayloadProcessor
+import com.example.orgcore.internal.commun.processor.JsonCodec
 import com.example.orgdatabase.public.api.OfflineRequestDataApi
 import com.example.orgdatabase.public.model.DBOfflineRequest
 import org.json.JSONObject
@@ -17,8 +18,8 @@ import org.json.JSONObject
 internal class OfflineQueueSyncTask(
     override val id: String = ID,
     private val offlineRequestDataApi: OfflineRequestDataApi,
-    private val processorFactory: () -> PayloadProcessor<RequestConstraint>,
-    private val requestExecutor: ()->RequestExecutor<Any, RequestConstraint>
+    private val jsonCodec: JsonCodec<Any>,
+    private val requestExecutor: ()->RequestExecutor<Any, RequestOperation>
 ) : Task {
 
     companion object {
@@ -55,13 +56,10 @@ internal class OfflineQueueSyncTask(
                 var batchFailures = 0
 
                 pendingBatch.forEach { requestRecord ->
-                    // Fresh processor instance per iteration to prevent state pollution across requests
-                    val appProcessor = processorFactory()
-
                     try {
                         val json = JSONObject(requestRecord.payloadJson)
-                        val constraint = appProcessor.decode(json)
-
+                        val operation = RequestRoute.fromJson(json, requestRecord.priority)
+                        val constraint = jsonCodec.decode(operation, json) as RequestOperation
 
                         val result = requestExecutor().execute(constraint)
 

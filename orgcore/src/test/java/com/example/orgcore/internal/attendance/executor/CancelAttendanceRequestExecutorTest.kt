@@ -7,7 +7,7 @@ import com.example.orgcore.internal.FakeCache
 import com.example.orgcore.internal.account.FakeAccountProvider
 import com.example.orgcore.internal.attendance.cache.CancelAttendanceCache
 import com.example.orgcore.internal.attendance.model.Attendance
-import com.example.orgcore.internal.attendance.model.CancelAttendanceRequestConstraints
+import com.example.orgcore.internal.attendance.model.CancelAttendanceRequestOperation
 import com.example.orgcore.internal.attendance.request.FakeCancelAttendanceServerRequest
 import com.example.orgcore.internal.commun.FakeNetworkMonitor
 import com.example.orgcore.internal.commun.FakeServerRequest
@@ -67,7 +67,7 @@ class CancelAttendanceRequestExecutorTest {
         val attendance = DBAttendance(id = 1L, accountId = 1L, serverId = "att_1", date = 1000L, checkIn = 100L, checkOut = 500L, attendanceStatus = "present")
         fakeAccountProvider.addAttendance(attendance)
 
-        val constraints = CancelAttendanceRequestConstraints(accountId = "123", date = 1000L)
+        val constraints = CancelAttendanceRequestOperation(accountId = "123", date = 1000L)
         val result = executor.execute(constraints)
 
         assertTrue(result is RequestResult.Success)
@@ -76,7 +76,7 @@ class CancelAttendanceRequestExecutorTest {
 
     @Test
     fun `execute returns CacheFailure when account not found`() = runTest {
-        val constraints = CancelAttendanceRequestConstraints(accountId = "nonexistent", date = 1000L)
+        val constraints = CancelAttendanceRequestOperation(accountId = "nonexistent", date = 1000L)
         val result = executor.execute(constraints)
 
         assertEquals(RequestResult.CacheFailure, result)
@@ -102,7 +102,7 @@ class CancelAttendanceRequestExecutorTest {
             cache = { fakeAttendanceCache }
         )
 
-        val constraints = CancelAttendanceRequestConstraints(accountId = "123", date = 1000L)
+        val constraints = CancelAttendanceRequestOperation(accountId = "123", date = 1000L)
         val result = errorExecutor.execute(constraints)
 
         assertTrue(result is RequestResult.ServerFailure)
@@ -139,7 +139,7 @@ class CancelAttendanceRequestExecutorTest {
         val attendance = DBAttendance(id = 1L, accountId = 1L, serverId = "att_1", date = 1000L, checkIn = 100L, checkOut = 500L, attendanceStatus = "present")
         fakeAccountProvider.addAttendance(attendance)
 
-        val constraints = CancelAttendanceRequestConstraints(accountId = "123", date = 1000L)
+        val constraints = CancelAttendanceRequestOperation(accountId = "123", date = 1000L)
         val result = offlineExecutor.execute(constraints)
 
         assertEquals(RequestResult.OfflineQueued, result)

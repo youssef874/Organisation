@@ -6,7 +6,7 @@ import com.example.orgcore.api.account.model.AuthenticationErrorType
 import com.example.orgcore.api.model.Result
 import com.example.orgcore.api.model.ServerRequestErrorType
 import com.example.orgcore.internal.ServicesProvider
-import com.example.orgcore.internal.account.Authentication.model.LoginRequestConstrains
+import com.example.orgcore.internal.account.Authentication.model.LoginRequestOperation
 import com.example.orgcore.internal.account.Authentication.provider.AuthenticationProvider
 import com.example.orgcore.internal.account.model.Account
 import com.example.orgcore.internal.commun.LoggerHelper
@@ -61,7 +61,7 @@ internal class DefaultAuthenticationService(
                 )
             }
 
-            val constraint = LoginRequestConstrains(
+            val constraint = LoginRequestOperation(
                 username = userName,
                 password = psw
             )

@@ -32,7 +32,7 @@ To visualize how components interact across the project, detailed Mermaid UML di
 ## ⚙️ Core Architectural Highlights
 
 ### 1. Offline-First Synchronization Engine (`sync`)
-- **Dual-Pipeline Execution**: Powered by `BaseSynchronizer`, `AccountCompositeSynchronizer` (parallel execution for independent data streams), and `SequentialSynchronizer` (ordered, fail-fast dependency pipelines).
+- **Dual-Pipeline Execution**: Powered by `BaseSynchronizer`, `CompositeSynchronizer` (parallel execution for independent data streams), and `SequentialSynchronizer` (ordered, fail-fast dependency pipelines).
 - **Batch Chunking**: Efficiently processes and persists large datasets in manageable batches (e.g., related accounts and attendance records).
 - **Type-Safe Error Resilience**: Maps network and database errors into structured `SyncResult` states (`Success`, `PartialSuccess`, `Error.NetworkError`, `Error.DatabaseError`, `Error.Unauthorized`, `Error.Unknown`).
 

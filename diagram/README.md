@@ -19,7 +19,7 @@ Details the data persistence flow from public API facades (`AccountDataApi`, `Of
 - [View Database Architecture Diagram](./orgdatabase_architecture.mmd)
 
 ### 4. Offline-First Synchronizer Pipeline (`synchronizer_pipeline.mmd`)
-Illustrates how `SequentialSynchronizer`, `AccountCompositeSynchronizer`, and concrete synchronizers (`UserAccountSynchronizer`, `RelatedAccountsSynchronizer`, `UserAttendanceRapportSynchronizer`) execute parallel and sequential data fetching, batch chunking, and local Room caching.
+Illustrates how `SequentialSynchronizer`, `CompositeSynchronizer`, and concrete synchronizers (`UserAccountSynchronizer`, `RelatedAccountsSynchronizer`, `UserAttendanceRapportSynchronizer`) execute parallel and sequential data fetching, batch chunking, and local Room caching.
 - [View Synchronizer Pipeline Diagram](./synchronizer_pipeline.mmd)
 
 ### 5. Hierarchical Request Executor Architecture (`request_executor_tree.mmd`)

@@ -17,13 +17,19 @@ import com.example.orgcore.internal.account.request.FakeAccountOwnerRequest
 import com.example.orgcore.internal.account.request.FakeRequestRelatedUserAccount
 import com.example.orgcore.internal.account.sync.RelatedAccountsSynchronizer
 import com.example.orgcore.internal.account.sync.UserAccountSynchronizer
+import com.example.orgcore.internal.attendance.FakeAttendanceSettings
+import com.example.orgcore.internal.attendance.ThrowingDataStoreItemProvider
+import com.example.orgcore.internal.attendance.cache.UserAttendanceConfigurationCache
 import com.example.orgcore.internal.attendance.cache.UserAttendanceRapportCache
+import com.example.orgcore.internal.attendance.request.FakeUserAttendanceConfigurationRequest
 import com.example.orgcore.internal.attendance.request.FakeUserAttendanceRapportRequest
+import com.example.orgcore.internal.attendance.sync.UserAttendanceConfigurationSynchronizer
 import com.example.orgcore.internal.attendance.sync.UserAttendanceRapportSynchronizer
 import com.example.orgcore.internal.commun.FakeData
 import com.example.orgdatabase.public.api.AccountDataApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -44,14 +50,18 @@ class FullSyncPipelineIntegrationTest {
     private lateinit var relatedUserAccountCache: RelatedUserAccountCache
     private lateinit var attendanceCache: UserAttendanceRapportCache
     private lateinit var accountSettings: AccountSettingsImpl
+    private lateinit var attendanceSettings: FakeAttendanceSettings
     private lateinit var dataStoreProvider: FakeDataStoreProvider<Boolean>
     private lateinit var userRequest: FakeAccountOwnerRequest
     private lateinit var relatedRequest: FakeRequestRelatedUserAccount
     private lateinit var attendanceRequest: FakeUserAttendanceRapportRequest
+    private lateinit var attendanceConfigurationRequest: FakeUserAttendanceConfigurationRequest
     private lateinit var userSynchronizer: UserAccountSynchronizer
     private lateinit var relatedSynchronizer: RelatedAccountsSynchronizer
+    private lateinit var configurationSynchronizer: UserAttendanceConfigurationSynchronizer
     private lateinit var attendanceSynchronizer: UserAttendanceRapportSynchronizer
-    private lateinit var accountCompositeSynchronizer: AccountCompositeSynchronizer
+    private lateinit var accountCompositeSynchronizer: CompositeSynchronizer
+    private lateinit var attendanceCompositeSynchronizer: CompositeSynchronizer
     private lateinit var sequentialSynchronizer: SequentialSynchronizer
 
     @Before
@@ -65,17 +75,29 @@ class FullSyncPipelineIntegrationTest {
         attendanceCache = UserAttendanceRapportCache(accountDataApi)
         dataStoreProvider = FakeDataStoreProvider()
         accountSettings = AccountSettingsImpl(dataStoreProvider)
+        attendanceSettings = FakeAttendanceSettings()
 
         userRequest = FakeAccountOwnerRequest(authenticationProvider)
         relatedRequest = FakeRequestRelatedUserAccount(authenticationProvider)
         attendanceRequest = FakeUserAttendanceRapportRequest(authenticationProvider)
+        attendanceConfigurationRequest = FakeUserAttendanceConfigurationRequest(authenticationProvider)
 
         userSynchronizer = UserAccountSynchronizer(userRequest, userAccountCache, accountSettings)
         relatedSynchronizer = RelatedAccountsSynchronizer(relatedRequest, relatedUserAccountCache, accountSettings)
+        configurationSynchronizer = UserAttendanceConfigurationSynchronizer(
+            attendanceConfigurationRequest,
+            UserAttendanceConfigurationCache(attendanceSettings),
+            attendanceSettings
+        )
         attendanceSynchronizer = UserAttendanceRapportSynchronizer(attendanceRequest, attendanceCache, accountSettings)
 
-        accountCompositeSynchronizer = AccountCompositeSynchronizer(listOf(userSynchronizer, relatedSynchronizer))
-        sequentialSynchronizer = SequentialSynchronizer(listOf(accountCompositeSynchronizer, attendanceSynchronizer))
+        accountCompositeSynchronizer = CompositeSynchronizer(listOf(userSynchronizer, relatedSynchronizer))
+        attendanceCompositeSynchronizer = CompositeSynchronizer(
+            listOf(configurationSynchronizer, attendanceSynchronizer)
+        )
+        sequentialSynchronizer = SequentialSynchronizer(
+            listOf(accountCompositeSynchronizer, attendanceCompositeSynchronizer)
+        )
     }
 
     @Test
@@ -95,9 +117,42 @@ class FullSyncPipelineIntegrationTest {
         assertEquals(SyncResult.Success, result)
         assertTrue(sequentialSynchronizer.isSynchronized())
         assertTrue(accountCompositeSynchronizer.isSynchronized())
+        assertTrue(attendanceCompositeSynchronizer.isSynchronized())
         assertTrue(userSynchronizer.isSynchronized())
         assertTrue(relatedSynchronizer.isSynchronized())
+        assertTrue(configurationSynchronizer.isSynchronized())
         assertTrue(attendanceSynchronizer.isSynchronized())
+
+        val expectedConfiguration = FakeData.getFakeData(AccountUserType.WORKER).attendanceConfiguration
+        assertEquals(
+            expectedConfiguration.weekendDays,
+            attendanceSettings.weekendDays.getData(emptySet())
+        )
+        assertEquals(
+            expectedConfiguration.staticHolidays,
+            attendanceSettings.staticHolidays.getData(emptyList())
+        )
+        assertEquals(
+            expectedConfiguration.dynamicHolidays,
+            attendanceSettings.dynamicHolidays.getData(emptyMap())
+        )
+        assertEquals(
+            expectedConfiguration.minPartialDayDurationMillis,
+            attendanceSettings.minPartialDayDurationMillis.getData(0L)
+        )
+        assertEquals(
+            expectedConfiguration.maxPartialDayDurationMillis,
+            attendanceSettings.maxPartialDayDurationMillis.getData(0L)
+        )
+        assertEquals(
+            expectedConfiguration.workStartMillisOfDay,
+            attendanceSettings.workStartMillisOfDay.getData(0L)
+        )
+        assertEquals(
+            expectedConfiguration.workEndMillisOfDay,
+            attendanceSettings.workEndMillisOfDay.getData(0L)
+        )
+        assertTrue(attendanceSettings.isUserAttendanceConfigurationSynchronized.getData(false))
 
         // Verify exact database persistence across user account, related accounts, and attendance records
         assertNotNull(fakeAccountProvider.getUserAccount())
@@ -129,16 +184,22 @@ class FullSyncPipelineIntegrationTest {
         val failingRelatedSync = RelatedAccountsSynchronizer(relatedRequest, failingRelatedCache, accountSettings)
         val failingAttendanceSync = UserAttendanceRapportSynchronizer(attendanceRequest, failingAttendanceCache, accountSettings)
 
-        val failingComposite = AccountCompositeSynchronizer(listOf(failingUserSync, failingRelatedSync))
-        val failingSequential = SequentialSynchronizer(listOf(failingComposite, failingAttendanceSync))
+        val failingAccountComposite = CompositeSynchronizer(listOf(failingUserSync, failingRelatedSync))
+        val failingAttendanceComposite = CompositeSynchronizer(
+            listOf(configurationSynchronizer, failingAttendanceSync)
+        )
+        val failingSequential = SequentialSynchronizer(
+            listOf(failingAccountComposite, failingAttendanceComposite)
+        )
 
         val result = failingSequential.synchronize()
 
-        assertTrue(result is SyncResult.Error || result is SyncResult.PartialSuccess)
+        assertTrue(result is SyncResult.PartialSuccess)
         assertTrue(!failingSequential.isSynchronized())
-        // Verify account sync succeeded (persisted user account + 1 related account = 2), but attendance sync failed (no attendance records)
+        // Verify account and configuration sync succeeded while attendance rapport failed (no attendance records)
         assertNotNull(failingProvider.getUserAccount())
         assertEquals(2, failingProvider.accounts.size)
+        assertTrue(attendanceSettings.isUserAttendanceConfigurationSynchronized.getData(false))
         assertTrue(failingProvider.attendanceRecords.isEmpty())
     }
 
@@ -158,8 +219,13 @@ class FullSyncPipelineIntegrationTest {
         val failingRelatedSync = RelatedAccountsSynchronizer(relatedRequest, failingRelatedCache, accountSettings)
         val failingAttendanceSync = UserAttendanceRapportSynchronizer(attendanceRequest, failingAttendanceCache, accountSettings)
 
-        val failingComposite = AccountCompositeSynchronizer(listOf(failingUserSync, failingRelatedSync))
-        val failingSequential = SequentialSynchronizer(listOf(failingComposite, failingAttendanceSync))
+        val failingAccountComposite = CompositeSynchronizer(listOf(failingUserSync, failingRelatedSync))
+        val failingAttendanceComposite = CompositeSynchronizer(
+            listOf(configurationSynchronizer, failingAttendanceSync)
+        )
+        val failingSequential = SequentialSynchronizer(
+            listOf(failingAccountComposite, failingAttendanceComposite)
+        )
 
         relatedRequest.accountsOverride = listOf(
             Account(id = "10", name = "Worker 1", email = "w1@example.com", phoneNumber = "123", image = null, type = AccountUserType.WORKER)
@@ -172,6 +238,50 @@ class FullSyncPipelineIntegrationTest {
         // Verify zero data persisted on total failure
         assertNull(failingProvider.getUserAccount())
         assertTrue(failingProvider.accounts.isEmpty())
+        assertFalse(attendanceSettings.isUserAttendanceConfigurationSynchronized.getData(false))
         assertTrue(failingProvider.attendanceRecords.isEmpty())
+    }
+
+    @Test
+    fun `attendance configuration failure does not stop attendance rapport sync`() = runTest {
+        authenticationProvider.authenticatedUserAccountTypeDataStoreItemProvider.updateData(
+            AccountUserType.WORKER
+        )
+        val mockAccount = FakeData.Employee.account.toDBAccount(isUser = true).copy(id = 1L, serverId = "3")
+        fakeAccountProvider.addFakeAccount(mockAccount)
+
+        relatedRequest.accountsOverride = listOf(
+            Account(id = "10", name = "Worker 1", email = "w1@example.com", phoneNumber = "123", image = null, type = AccountUserType.WORKER)
+        )
+
+        val failingAttendanceSettings = FakeAttendanceSettings(
+            maxPartialDayDurationMillis = ThrowingDataStoreItemProvider()
+        )
+        val failingConfigurationSynchronizer = UserAttendanceConfigurationSynchronizer(
+            attendanceConfigurationRequest,
+            UserAttendanceConfigurationCache(failingAttendanceSettings),
+            failingAttendanceSettings
+        )
+        val attendanceComposite = CompositeSynchronizer(
+            listOf(failingConfigurationSynchronizer, attendanceSynchronizer)
+        )
+        val pipeline = SequentialSynchronizer(listOf(accountCompositeSynchronizer, attendanceComposite))
+
+        val result = pipeline.synchronize()
+
+        assertTrue(result is SyncResult.PartialSuccess)
+        assertFalse(pipeline.isSynchronized())
+        assertTrue(accountCompositeSynchronizer.isSynchronized())
+        assertFalse(attendanceComposite.isSynchronized())
+        assertFalse(failingConfigurationSynchronizer.isSynchronized())
+        assertFalse(
+            failingAttendanceSettings.isUserAttendanceConfigurationSynchronized.getData(false)
+        )
+        assertTrue(accountSettings.isUserAttendanceRapportSynchronized.getData(false))
+        assertTrue(attendanceSynchronizer.isSynchronized())
+        assertEquals(
+            FakeData.getFakeData(AccountUserType.WORKER).attendance.size,
+            fakeAccountProvider.attendanceRecords.size
+        )
     }
 }

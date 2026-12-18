@@ -6,8 +6,8 @@ import com.example.orgcore.api.attendance.model.AttendanceStatus
 import com.example.orgcore.internal.FakeCache
 import com.example.orgcore.internal.account.Authentication.cache.AuthenticationLoginCache
 import com.example.orgcore.internal.account.Authentication.executor.LoginRequestExecutor
-import com.example.orgcore.internal.account.Authentication.model.AuthenticationRequestConstraint
-import com.example.orgcore.internal.account.Authentication.model.LoginRequestConstrains
+import com.example.orgcore.internal.account.Authentication.model.AuthenticationRequestOperation
+import com.example.orgcore.internal.account.Authentication.model.LoginRequestOperation
 import com.example.orgcore.internal.account.Authentication.provider.AuthenticationProvider
 import com.example.orgcore.internal.account.Authentication.provider.FakeAuthenticationProvider
 import com.example.orgcore.internal.account.Authentication.request.FakeAuthenticationRequest
@@ -15,7 +15,7 @@ import com.example.orgcore.internal.account.FakeAccountProvider
 import com.example.orgcore.internal.attendance.cache.CancelAttendanceCache
 import com.example.orgcore.internal.attendance.executor.AttendanceRequestExecutor
 import com.example.orgcore.internal.attendance.executor.CancelAttendanceRequestExecutor
-import com.example.orgcore.internal.attendance.model.CancelAttendanceRequestConstraints
+import com.example.orgcore.internal.attendance.model.CancelAttendanceRequestOperation
 import com.example.orgcore.internal.attendance.request.FakeCancelAttendanceServerRequest
 import com.example.orgcore.internal.commun.FakeNetworkMonitor
 import com.example.orgcore.internal.commun.model.RequestResult
@@ -92,15 +92,15 @@ class AppRequestExecutorIntegrationTest {
         appRequestExecutor = AppRequestExecutor(
             authentificationRequestExecutor = {
                 @Suppress("UNCHECKED_CAST")
-                loginRequestExecutor as RequestExecutor<Any, AuthenticationRequestConstraint>
+                loginRequestExecutor as RequestExecutor<Any, AuthenticationRequestOperation>
             },
             attendanceRequestExecutor = { attendanceRequestExecutor }
         )
     }
 
     @Test
-    fun `AppRequestExecutor routes LoginRequestConstrains to LoginRequestExecutor successfully`() = runTest {
-        val constraints = LoginRequestConstrains(username = "admin", password = "password")
+    fun `AppRequestExecutor routes LoginRequestOperation to LoginRequestExecutor successfully`() = runTest {
+        val constraints = LoginRequestOperation(username = "admin", password = "password")
         val result = appRequestExecutor.execute(constraints)
 
         assertTrue(result is RequestResult.Success)
@@ -109,7 +109,7 @@ class AppRequestExecutorIntegrationTest {
     }
 
     @Test
-    fun `AppRequestExecutor routes CancelAttendanceRequestConstraints through AttendanceRequestExecutor to CancelAttendanceRequestExecutor successfully`() = runTest {
+    fun `AppRequestExecutor routes CancelAttendanceRequestOperation through AttendanceRequestExecutor to CancelAttendanceRequestExecutor successfully`() = runTest {
         val account = DBAccount(id = 1L, name = "Worker", serverId = "123", accountType = 3, isUser = true)
         fakeAccountProvider.addAccountWithDetails(account)
         val attendance = DBAttendance(
@@ -124,7 +124,7 @@ class AppRequestExecutorIntegrationTest {
         )
         fakeAccountProvider.addAttendance(attendance)
 
-        val constraints = CancelAttendanceRequestConstraints(accountId = "123", date = 1000L)
+        val constraints = CancelAttendanceRequestOperation(accountId = "123", date = 1000L)
         val result = appRequestExecutor.execute(constraints)
 
         assertTrue(result is RequestResult.Success)

@@ -5,6 +5,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
+import com.example.orgcore.internal.commun.model.DecoderOperation
+import com.example.orgcore.internal.commun.processor.JsonCodec
+import com.example.orgcore.internal.datastore.JsonDataStoreProvider
+import com.example.orgcore.internal.datastore.LongDataStoreProvider
 import com.example.orgcore.internal.internal.datastore.BooleanDataStoreProvider
 import com.example.orgcore.internal.internal.datastore.DataStoreProvider
 import com.example.orgcore.internal.internal.datastore.IntDataStoreProvider
@@ -40,4 +44,18 @@ internal object DataStoreFactory {
 
     fun getIntegerDataStoreProvider(context: Context): DataStoreProvider<Int> =
         IntDataStoreProvider(getDataStore(context))
+
+    fun getLongDataStoreProvider(context: Context): DataStoreProvider<Long> =
+        LongDataStoreProvider(getDataStore(context))
+
+    fun <T> getJsonDataStoreProvider(
+        context: Context,
+        jsonCodec: JsonCodec<T>,
+        operation: DecoderOperation
+    ): DataStoreProvider<T> =
+        JsonDataStoreProvider(
+            stringProvider = getStringDataStoreProvider(context),
+            jsonCodec = jsonCodec,
+            operation = operation
+        )
 }

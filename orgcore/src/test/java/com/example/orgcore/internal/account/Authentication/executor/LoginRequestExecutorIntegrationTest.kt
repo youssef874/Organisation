@@ -2,7 +2,7 @@ package com.example.orgcore.internal.account.Authentication.executor
 
 import com.example.orgcore.api.account.model.AccountUserType
 import com.example.orgcore.internal.account.Authentication.cache.AuthenticationLoginCache
-import com.example.orgcore.internal.account.Authentication.model.LoginRequestConstrains
+import com.example.orgcore.internal.account.Authentication.model.LoginRequestOperation
 import com.example.orgcore.internal.account.Authentication.provider.FakeAuthenticationProvider
 import com.example.orgcore.internal.account.Authentication.request.FakeAuthenticationRequest
 import com.example.orgcore.internal.commun.FakeNetworkMonitor
@@ -43,7 +43,7 @@ class LoginRequestExecutorIntegrationTest {
 
     @Test
     fun `integration test admin login executes server request and updates authentication cache successfully`() = runTest {
-        val constraints = LoginRequestConstrains(username = "admin", password = "password")
+        val constraints = LoginRequestOperation(username = "admin", password = "password")
 
         val result = executor.execute(constraints)
 
@@ -55,7 +55,7 @@ class LoginRequestExecutorIntegrationTest {
 
     @Test
     fun `integration test unknown user login returns server failure and does not update cache`() = runTest {
-        val constraints = LoginRequestConstrains(username = "unknown", password = "password")
+        val constraints = LoginRequestOperation(username = "unknown", password = "password")
 
         val result = executor.execute(constraints)
 
@@ -66,7 +66,7 @@ class LoginRequestExecutorIntegrationTest {
 
     @Test
     fun `integration test empty username returns server failure and does not update cache`() = runTest {
-        val constraints = LoginRequestConstrains(username = "", password = "password")
+        val constraints = LoginRequestOperation(username = "", password = "password")
 
         val result = executor.execute(constraints)
 
@@ -77,7 +77,7 @@ class LoginRequestExecutorIntegrationTest {
 
     @Test
     fun `integration test empty password returns server failure and does not update cache`() = runTest {
-        val constraints = LoginRequestConstrains(username = "admin", password = "")
+        val constraints = LoginRequestOperation(username = "admin", password = "")
 
         val result = executor.execute(constraints)
 
@@ -89,7 +89,7 @@ class LoginRequestExecutorIntegrationTest {
     @Test
     fun `integration test offline login returns connection lost`() = runTest {
         networkMonitor.isConnectedVal = false
-        val constraints = LoginRequestConstrains(username = "admin", password = "password")
+        val constraints = LoginRequestOperation(username = "admin", password = "password")
 
         val result = executor.execute(constraints)
 

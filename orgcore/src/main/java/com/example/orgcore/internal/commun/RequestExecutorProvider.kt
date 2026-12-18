@@ -2,21 +2,21 @@ package com.example.orgcore.internal.commun
 
 import com.example.orgcore.internal.account.Authentication.cache.AuthenticationLoginCache
 import com.example.orgcore.internal.account.Authentication.executor.LoginRequestExecutor
-import com.example.orgcore.internal.account.Authentication.model.AuthenticationRequestConstraint
-import com.example.orgcore.internal.account.Authentication.model.LoginRequestConstrains
+import com.example.orgcore.internal.account.Authentication.model.AuthenticationRequestOperation
+import com.example.orgcore.internal.account.Authentication.model.LoginRequestOperation
 import com.example.orgcore.internal.account.Authentication.provider.AuthenticationProvider
 import com.example.orgcore.internal.account.Authentication.request.FakeAuthenticationRequest
 import com.example.orgcore.internal.account.model.Account
 import com.example.orgcore.internal.attendance.cache.CancelAttendanceCache
 import com.example.orgcore.internal.attendance.executor.AttendanceRequestExecutor
 import com.example.orgcore.internal.attendance.executor.CancelAttendanceRequestExecutor
-import com.example.orgcore.internal.attendance.model.AttendanceRequestConstraints
-import com.example.orgcore.internal.attendance.model.CancelAttendanceRequestConstraints
+import com.example.orgcore.internal.attendance.model.AttendanceRequestOperation
+import com.example.orgcore.internal.attendance.model.CancelAttendanceRequestOperation
 import com.example.orgcore.internal.attendance.request.FakeCancelAttendanceServerRequest
 import com.example.orgcore.internal.commun.cache.OfflineQueueCache
 import com.example.orgcore.internal.commun.executor.AppRequestExecutor
 import com.example.orgcore.internal.commun.executor.RequestExecutor
-import com.example.orgcore.internal.commun.model.RequestConstraint
+import com.example.orgcore.internal.commun.model.RequestOperation
 import com.example.orgcore.internal.network.NetworkMonitor
 import com.example.orgdatabase.public.api.AccountDataApi
 import com.example.orgdatabase.public.api.OfflineRequestDataApi
@@ -27,7 +27,7 @@ internal object RequestExecutorProvider {
     fun getLoginRequestExecutorProvider(
         networkMonitor: NetworkMonitor,
         authenticationProvider: AuthenticationProvider
-    ): RequestExecutor<Account, LoginRequestConstrains> {
+    ): RequestExecutor<Account, LoginRequestOperation> {
         return LoginRequestExecutor(
             networkMonitor = networkMonitor,
             serverRequest = {
@@ -49,7 +49,7 @@ internal object RequestExecutorProvider {
         networkMonitor: NetworkMonitor,
         offlineRequestDataApi: OfflineRequestDataApi,
         accountDataApi: AccountDataApi
-    ): RequestExecutor<DBAttendance, CancelAttendanceRequestConstraints> {
+    ): RequestExecutor<DBAttendance, CancelAttendanceRequestOperation> {
         return CancelAttendanceRequestExecutor(
             networkMonitor = networkMonitor,
             accountDataApi = accountDataApi,
@@ -75,7 +75,7 @@ internal object RequestExecutorProvider {
         networkMonitor: NetworkMonitor,
         offlineRequestDataApi: OfflineRequestDataApi,
         accountDataApi: AccountDataApi
-    ): RequestExecutor<Any, AttendanceRequestConstraints> {
+    ): RequestExecutor<Any, AttendanceRequestOperation> {
         return AttendanceRequestExecutor(
             cancelAttendanceRequestExecutor = {
                 getCancelAttendanceRequestExecutorProvider(
@@ -90,14 +90,14 @@ internal object RequestExecutorProvider {
         authenticationProvider: AuthenticationProvider,
         offlineRequestDataApi: OfflineRequestDataApi,
         accountDataApi: AccountDataApi
-    ): RequestExecutor<Any, RequestConstraint> {
+    ): RequestExecutor<Any, RequestOperation> {
         return AppRequestExecutor(
             authentificationRequestExecutor = {
                 @Suppress("UNCHECKED_CAST")
                 getLoginRequestExecutorProvider(
                     networkMonitor,
                     authenticationProvider
-                ) as RequestExecutor<Any, AuthenticationRequestConstraint>
+                ) as RequestExecutor<Any, AuthenticationRequestOperation>
             },
             attendanceRequestExecutor = {
                 getAttendanceExecutorProvider(

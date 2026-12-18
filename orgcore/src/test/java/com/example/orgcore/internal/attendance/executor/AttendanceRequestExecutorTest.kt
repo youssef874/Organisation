@@ -1,7 +1,7 @@
 package com.example.orgcore.internal.attendance.executor
 
-import com.example.orgcore.internal.attendance.model.AttendanceRequestConstraints
-import com.example.orgcore.internal.attendance.model.CancelAttendanceRequestConstraints
+import com.example.orgcore.internal.attendance.model.AttendanceRequestOperation
+import com.example.orgcore.internal.attendance.model.CancelAttendanceRequestOperation
 import com.example.orgcore.internal.commun.model.RequestResult
 import com.example.orgcore.internal.commun.model.ServerRequestErrorType
 import com.example.orgdatabase.public.model.DBAttendance
@@ -32,22 +32,22 @@ class AttendanceRequestExecutorTest {
     }
 
     @Test
-    fun `AttendanceRequestExecutor routes CancelAttendanceRequestConstraints to cancel executor`() = runTest {
-        val constraints = CancelAttendanceRequestConstraints(accountId = "123", date = 1000L)
-        val result = attendanceRequestExecutor.execute(constraints)
+    fun `AttendanceRequestExecutor routes CancelAttendanceRequestOperation to cancel executor`() = runTest {
+        val operation = CancelAttendanceRequestOperation(accountId = "123", date = 1000L)
+        val result = attendanceRequestExecutor.execute(operation)
 
         assertTrue(cancelExecutor.executed)
-        assertEquals(constraints, cancelExecutor.lastConstraint)
+        assertEquals(operation, cancelExecutor.lastConstraint)
         assertTrue(result is RequestResult.Success)
     }
 
     @Test
-    fun `AttendanceRequestExecutor returns ServerFailure for unknown constraint`() = runTest {
-        val unknownConstraint = object : AttendanceRequestConstraints(serverAccountId = "123") {
-            override val businessType: String = "unknown"
+    fun `AttendanceRequestExecutor returns ServerFailure for unknown operation`() = runTest {
+        val unknownOperation = object : AttendanceRequestOperation(serverAccountId = "123") {
+            override val actionType: String = "unknown"
             override val priority: Int = 1
         }
-        val result = attendanceRequestExecutor.execute(unknownConstraint)
+        val result = attendanceRequestExecutor.execute(unknownOperation)
 
         assertTrue(result is RequestResult.ServerFailure)
         assertEquals(ServerRequestErrorType.UNKNOWN_ERROR, (result as RequestResult.ServerFailure).errorCode)

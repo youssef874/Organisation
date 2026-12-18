@@ -32,39 +32,6 @@
         <option name="selectionMode" value="DROPDOWN" />
         <DialogSelection />
       </SelectionState>
-      <SelectionState runConfigName="requestOffScreen_noDaySelected_showsSelectDateAndPlaceholderCard()">
-        <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-12-14T11:21:36.091147400Z">
-          <Target type="DEFAULT_BOOT">
-            <handle>
-              <DeviceId pluginId="PhysicalDevice" identifier="serial=4LOBWS5PF6JRH6TO" />
-            </handle>
-          </Target>
-        </DropdownSelection>
-        <DialogSelection />
-      </SelectionState>
-      <SelectionState runConfigName="requestOffScreen_dateSelector_triggersOnDaySelected()">
-        <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-12-14T11:21:36.091147400Z">
-          <Target type="DEFAULT_BOOT">
-            <handle>
-              <DeviceId pluginId="PhysicalDevice" identifier="serial=4LOBWS5PF6JRH6TO" />
-            </handle>
-          </Target>
-        </DropdownSelection>
-        <DialogSelection />
-      </SelectionState>
-      <SelectionState runConfigName="requestOffScreen_daySelectedNone_showsRecordCardWithoutMetrics()">
-        <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-12-14T11:21:36.091147400Z">
-          <Target type="DEFAULT_BOOT">
-            <handle>
-              <DeviceId pluginId="PhysicalDevice" identifier="serial=4LOBWS5PF6JRH6TO" />
-            </handle>
-          </Target>
-        </DropdownSelection>
-        <DialogSelection />
-      </SelectionState>
       <SelectionState runConfigName="requestOffScreen_dayInProgress_showsCheckInAndHoursLogged()">
         <option name="selectionMode" value="DROPDOWN" />
         <DropdownSelection timestamp="2026-12-14T11:21:36.091147400Z">

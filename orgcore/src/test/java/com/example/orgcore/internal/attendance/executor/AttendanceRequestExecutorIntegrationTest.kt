@@ -5,7 +5,7 @@ import com.example.orgcore.api.attendance.model.AttendanceStatus
 import com.example.orgcore.internal.FakeCache
 import com.example.orgcore.internal.account.FakeAccountProvider
 import com.example.orgcore.internal.attendance.cache.CancelAttendanceCache
-import com.example.orgcore.internal.attendance.model.CancelAttendanceRequestConstraints
+import com.example.orgcore.internal.attendance.model.CancelAttendanceRequestOperation
 import com.example.orgcore.internal.attendance.request.FakeCancelAttendanceServerRequest
 import com.example.orgcore.internal.commun.FakeNetworkMonitor
 import com.example.orgcore.internal.commun.model.RequestResult
@@ -78,7 +78,7 @@ class AttendanceRequestExecutorIntegrationTest {
         )
         fakeAccountProvider.addAttendance(attendance)
 
-        val constraints = CancelAttendanceRequestConstraints(accountId = "123", date = 1000L)
+        val constraints = CancelAttendanceRequestOperation(accountId = "123", date = 1000L)
         val result = attendanceRequestExecutor.execute(constraints)
 
         assertTrue(result is RequestResult.Success)
@@ -105,7 +105,7 @@ class AttendanceRequestExecutorIntegrationTest {
         )
         fakeAccountProvider.addAttendance(attendance)
 
-        val constraints = CancelAttendanceRequestConstraints(accountId = "123", date = 1000L)
+        val constraints = CancelAttendanceRequestOperation(accountId = "123", date = 1000L)
         val result = attendanceRequestExecutor.execute(constraints)
 
         assertEquals(RequestResult.OfflineQueued, result)

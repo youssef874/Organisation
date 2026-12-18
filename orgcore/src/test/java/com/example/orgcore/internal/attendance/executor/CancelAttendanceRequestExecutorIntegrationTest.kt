@@ -6,7 +6,7 @@ import com.example.orgcore.api.model.NetworkResult
 import com.example.orgcore.internal.FakeCache
 import com.example.orgcore.internal.account.FakeAccountProvider
 import com.example.orgcore.internal.attendance.cache.CancelAttendanceCache
-import com.example.orgcore.internal.attendance.model.CancelAttendanceRequestConstraints
+import com.example.orgcore.internal.attendance.model.CancelAttendanceRequestOperation
 import com.example.orgcore.internal.attendance.request.FakeCancelAttendanceServerRequest
 import com.example.orgcore.internal.commun.FakeNetworkMonitor
 import com.example.orgcore.internal.commun.model.RequestResult
@@ -77,7 +77,7 @@ class CancelAttendanceRequestExecutorIntegrationTest {
         )
         fakeAccountProvider.addAttendance(attendance)
 
-        val constraints = CancelAttendanceRequestConstraints(accountId = "123", date = 1000L)
+        val constraints = CancelAttendanceRequestOperation(accountId = "123", date = 1000L)
         val result = executor.execute(constraints)
 
         assertTrue(result is RequestResult.Success)
@@ -116,7 +116,7 @@ class CancelAttendanceRequestExecutorIntegrationTest {
         )
         fakeAccountProvider.addAttendance(attendance)
 
-        val constraints = CancelAttendanceRequestConstraints(accountId = "123", date = 1000L)
+        val constraints = CancelAttendanceRequestOperation(accountId = "123", date = 1000L)
         val result = executor.execute(constraints)
 
 
@@ -130,7 +130,7 @@ class CancelAttendanceRequestExecutorIntegrationTest {
 
     @Test
     fun `integration cancel attendance returns CacheFailure when account missing`() = runTest {
-        val constraints = CancelAttendanceRequestConstraints(accountId = "nonexistent", date = 1000L)
+        val constraints = CancelAttendanceRequestOperation(accountId = "nonexistent", date = 1000L)
         val result = executor.execute(constraints)
 
         assertEquals(RequestResult.CacheFailure, result)
@@ -167,7 +167,7 @@ class CancelAttendanceRequestExecutorIntegrationTest {
             cache = { attendanceCache }
         )
 
-        val constraints = CancelAttendanceRequestConstraints(accountId = "123", date = 1000L)
+        val constraints = CancelAttendanceRequestOperation(accountId = "123", date = 1000L)
         val result = errorExecutor.execute(constraints)
 
         assertTrue(result is RequestResult.ServerFailure)

@@ -4,6 +4,9 @@ import com.example.orgcore.api.account.model.AccountUserType
 import com.example.orgcore.api.attendance.model.AttendanceStatus
 import com.example.orgcore.internal.account.model.Account
 import com.example.orgcore.internal.attendance.model.Attendance
+import com.example.orgcore.internal.attendance.model.AttendanceConfiguration
+import com.example.orgcore.internal.attendance.model.HolidayDetail
+import com.example.orgcore.internal.attendance.model.WeekendDay
 import java.util.Calendar
 import java.util.TimeZone
 
@@ -80,6 +83,8 @@ sealed class FakeData {
 
     abstract val attendance: List<Attendance>
 
+    internal abstract val attendanceConfiguration: AttendanceConfiguration
+
     data object Employee: FakeData() {
         override val account: Account
             get() = Account(
@@ -119,6 +124,22 @@ sealed class FakeData {
                     attendanceStatus = AttendanceStatus.PAID_LEAVE
                 )
             )
+        internal override val attendanceConfiguration: AttendanceConfiguration
+            get() = AttendanceConfiguration(
+                weekendDays = setOf(WeekendDay.SATURDAY, WeekendDay.SUNDAY),
+                staticHolidays = listOf(
+                    HolidayDetail(dateToMillis(2026, 1, 1), "New Year")
+                ),
+                dynamicHolidays = mapOf(
+                    2026 to mapOf(
+                        3 to listOf(HolidayDetail(dateToMillis(2026, 3, 20), "Eid al-Fitr"))
+                    )
+                ),
+                minPartialDayDurationMillis = 1_800_000L,
+                maxPartialDayDurationMillis = 14_400_000L,
+                workStartMillisOfDay = 28_800_000L,
+                workEndMillisOfDay = 61_200_000L
+            )
     }
 
     data object Manager: FakeData() {
@@ -144,6 +165,24 @@ sealed class FakeData {
                     attendanceStatus = AttendanceStatus.PRESENT
                 )
             )
+        internal override val attendanceConfiguration: AttendanceConfiguration
+            get() = AttendanceConfiguration(
+                weekendDays = setOf(WeekendDay.FRIDAY, WeekendDay.SATURDAY),
+                staticHolidays = listOf(
+                    HolidayDetail(dateToMillis(2026, 5, 1), "Labor Day")
+                ),
+                dynamicHolidays = mapOf(
+                    2026 to mapOf(
+                        4 to listOf(HolidayDetail(dateToMillis(2026, 4, 10), "Eid al-Fitr")
+                        ),
+                        10 to listOf(HolidayDetail(dateToMillis(2026, 10, 6), "Armed Forces Day"))
+                    )
+                ),
+                minPartialDayDurationMillis = 3_600_000L,
+                maxPartialDayDurationMillis = 10_800_000L,
+                workStartMillisOfDay = 32_400_000L,
+                workEndMillisOfDay = 64_800_000L
+            )
     }
 
     data object Boss: FakeData() {
@@ -168,6 +207,22 @@ sealed class FakeData {
                     date = 400000L,
                     attendanceStatus = AttendanceStatus.PRESENT
                 )
+            )
+        internal override val attendanceConfiguration: AttendanceConfiguration
+            get() = AttendanceConfiguration(
+                weekendDays = setOf(WeekendDay.SUNDAY),
+                staticHolidays = listOf(
+                    HolidayDetail(dateToMillis(2026, 4, 25), "Sinai Liberation Day")
+                ),
+                dynamicHolidays = mapOf(
+                    2027 to mapOf(
+                        1 to listOf(HolidayDetail(dateToMillis(2027, 1, 7), "Coptic Christmas"))
+                    )
+                ),
+                minPartialDayDurationMillis = 900_000L,
+                maxPartialDayDurationMillis = 7_200_000L,
+                workStartMillisOfDay = 25_200_000L,
+                workEndMillisOfDay = 57_600_000L
             )
     }
 }

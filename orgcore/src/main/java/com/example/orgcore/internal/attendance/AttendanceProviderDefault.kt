@@ -13,7 +13,7 @@ import com.example.orgcore.internal.ServicesProvider
 import com.example.orgcore.internal.account.Authentication.provider.AuthenticationProvider
 import com.example.orgcore.internal.attendance.mapper.toAttendanceFailReason
 import com.example.orgcore.internal.attendance.mapper.toOrgAttendance
-import com.example.orgcore.internal.attendance.model.CancelAttendanceRequestConstraints
+import com.example.orgcore.internal.attendance.model.CancelAttendanceRequestOperation
 import com.example.orgcore.internal.commun.LoggerHelper
 import com.example.orgcore.internal.commun.RequestExecutorProvider
 import com.example.orgcore.internal.commun.event.OrgEventListener
@@ -384,7 +384,7 @@ internal class AttendanceProviderDefault(
         if (serverId.isBlank()) return false
 
 
-        val constraint = CancelAttendanceRequestConstraints(
+        val constraint = CancelAttendanceRequestOperation(
             accountId = serverId,
             date = date
         )

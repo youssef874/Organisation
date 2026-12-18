@@ -3,7 +3,7 @@ package com.example.orgcore.internal.account.Authentication.executor
 import com.example.orgcore.api.account.model.AuthenticationErrorType
 import com.example.orgcore.api.model.NetworkResult
 import com.example.orgcore.internal.FakeCache
-import com.example.orgcore.internal.account.Authentication.model.LoginRequestConstrains
+import com.example.orgcore.internal.account.Authentication.model.LoginRequestOperation
 import com.example.orgcore.internal.account.Authentication.request.FakeAuthenticationRequest
 import com.example.orgcore.internal.commun.FakeNetworkMonitor
 import com.example.orgcore.internal.commun.model.RequestResult
@@ -45,7 +45,7 @@ class LoginRequestExecutorTest {
 
     @Test
     fun `execute with blank username returns ServerFailure with AUTHENTICATION_REQUEST_NOT_VALIDATED`() = runTest {
-        val constraints = LoginRequestConstrains(username = "", password = "password")
+        val constraints = LoginRequestOperation(username = "", password = "password")
         val result = executor.execute(constraints)
 
         assertTrue(result is RequestResult.ServerFailure)
@@ -56,7 +56,7 @@ class LoginRequestExecutorTest {
 
     @Test
     fun `execute with blank password returns ServerFailure with AUTHENTICATION_REQUEST_NOT_VALIDATED`() = runTest {
-        val constraints = LoginRequestConstrains(username = "admin", password = "")
+        val constraints = LoginRequestOperation(username = "admin", password = "")
         val result = executor.execute(constraints)
 
         assertTrue(result is RequestResult.ServerFailure)
@@ -68,7 +68,7 @@ class LoginRequestExecutorTest {
     @Test
     fun `execute when network is disconnected returns ConnectionLost`() = runTest {
         networkMonitor.isConnectedVal = false
-        val constraints = LoginRequestConstrains(username = "admin", password = "password")
+        val constraints = LoginRequestOperation(username = "admin", password = "password")
 
         val result = executor.execute(constraints)
 
@@ -80,7 +80,7 @@ class LoginRequestExecutorTest {
     @Test
     fun `execute when server request fails returns ServerFailure`() = runTest {
         networkMonitor.isConnectedVal = true
-        val constraints = LoginRequestConstrains(username = "unknown_user", password = "password")
+        val constraints = LoginRequestOperation(username = "unknown_user", password = "password")
 
         val result = executor.execute(constraints)
 
@@ -106,7 +106,7 @@ class LoginRequestExecutorTest {
             },
             cache = { fakeCache }
         )
-        val constraints = LoginRequestConstrains(username = "admin", password = "password")
+        val constraints = LoginRequestOperation(username = "admin", password = "password")
 
         val result = throwingExecutor.execute(constraints)
 
@@ -120,7 +120,7 @@ class LoginRequestExecutorTest {
     fun `execute when server request succeeds and cache succeeds returns Success`() = runTest {
         networkMonitor.isConnectedVal = true
         fakeCache.isCached = true
-        val constraints = LoginRequestConstrains(username = "admin", password = "password")
+        val constraints = LoginRequestOperation(username = "admin", password = "password")
 
         val result = executor.execute(constraints)
 
@@ -133,7 +133,7 @@ class LoginRequestExecutorTest {
     fun `execute when server request succeeds and cache fails returns CacheFailure`() = runTest {
         networkMonitor.isConnectedVal = true
         fakeCache.isCached = false // Simulate cache failure
-        val constraints = LoginRequestConstrains(username = "admin", password = "password")
+        val constraints = LoginRequestOperation(username = "admin", password = "password")
 
         val result = executor.execute(constraints)
 

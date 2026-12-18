@@ -1,9 +1,15 @@
 graph TD
     Client[AccountService / App] -->|calls synchronize| Seq[SequentialSynchronizer]
-    Seq -->|1. Executes in Order| Comp[AccountCompositeSynchronizer]
-    Comp -->|Parallel Execution| UserSync[UserAccountSynchronizer]
-    Comp -->|Parallel Execution| RelSync[RelatedAccountsSynchronizer]
-    Seq -->|2. Executes Next| AttSync[UserAttendanceRapportSynchronizer]
+    Seq -->|1. Executes in Order| AccountComp[CompositeSynchronizer - Account]
+    AccountComp -->|Parallel Execution| UserSync[UserAccountSynchronizer]
+    AccountComp -->|Parallel Execution| RelSync[RelatedAccountsSynchronizer]
+
+    Seq -->|2. Executes Next| AttendanceComp[CompositeSynchronizer - Attendance]
+    AttendanceComp -->|Parallel Execution| ConfigSync[UserAttendanceConfigurationSynchronizer]
+    AttendanceComp -->|Parallel Execution| AttSync[UserAttendanceRapportSynchronizer]
+
+    ConfigSync -->|Caches Config| CacheConfig[UserAttendanceConfigurationCache]
+    CacheConfig --> Settings[AttendanceSettings / DataStore]
 
     UserSync -->|Fetches Server Data| Net1[ServerRequest]
     UserSync -->|Caches Data| Cache1[UserAccountCache]

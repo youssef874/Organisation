@@ -5,7 +5,7 @@ import com.example.orgcore.api.attendance.model.AttendanceStatus
 import com.example.orgcore.api.model.NetworkResult
 import com.example.orgcore.internal.attendance.mapper.toAttendance
 import com.example.orgcore.internal.attendance.model.Attendance
-import com.example.orgcore.internal.attendance.model.AttendanceBusinessType
+import com.example.orgcore.internal.attendance.model.AttendanceActionType
 import com.example.orgcore.internal.commun.model.ServerRequestErrorType
 import com.example.orgcore.internal.commun.request.ServerRequest
 import com.example.orgdatabase.public.api.AccountDataApi
@@ -22,7 +22,7 @@ internal class FakeCancelAttendanceServerRequest(
     var shouldThrowException: Boolean = false,
     private var requestUuid: String = UUID.randomUUID().toString(),
     private val accountDataApi: AccountDataApi? = null,
-    private val businessType: @AttendanceBusinessType String = AttendanceBusinessType.CANCEL_ATTENDANCE_REQUEST
+    private val actionType: @AttendanceActionType String = AttendanceActionType.CANCEL_ATTENDANCE_REQUEST
 ) : ServerRequest<Attendance> {
 
     private val api: AccountDataApi
@@ -63,6 +63,6 @@ internal class FakeCancelAttendanceServerRequest(
 
     override fun payload(): String {
         return "{\"requestUuid\":\"$requestUuid\",\"requestType\":\"${OfflineRequestType.ATTENDANCE}\"," +
-                "\"businessType\":\"$businessType\",\"accountId\":\"$accountId\",\"date\":$date}"
+                "\"businessType\":\"$actionType\",\"accountId\":\"$accountId\",\"date\":$date}"
     }
 }

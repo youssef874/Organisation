@@ -4,7 +4,7 @@ import android.content.Context
 import com.example.orgcore.SDKComponent
 import com.example.orgcore.internal.ServicesProvider
 import com.example.orgcore.internal.commun.RequestExecutorProvider
-import com.example.orgcore.internal.commun.processor.PayloadProcessorProvider
+import com.example.orgcore.internal.commun.processor.JsonProcessorProvider
 import com.example.orgcore.internal.network.ConnectivityManagerNetworkMonitor
 import com.example.orgdatabase.public.api.AccountDataApi
 import com.example.orgdatabase.public.api.OfflineRequestDataApi
@@ -19,7 +19,7 @@ internal object TaskSchedulerProvider {
 
         val offlineQueueSyncTask = OfflineQueueSyncTask(
             offlineRequestDataApi = offlineRequestDataApi,
-            processorFactory = { PayloadProcessorProvider.getAppPayloadProcessor() },
+            jsonCodec = JsonProcessorProvider.appJsonCodec,
             requestExecutor = {
                 RequestExecutorProvider.getAppRequestExecutor(
                     networkMonitor = networkMonitor,

@@ -22,12 +22,20 @@ import com.example.orgcore.internal.account.sync.UserAccountSynchronizer
 import com.example.orgcore.internal.attendance.AttendanceEventHandler
 import com.example.orgcore.internal.attendance.AttendanceProvider
 import com.example.orgcore.internal.attendance.AttendanceProviderDefault
+import com.example.orgcore.internal.attendance.AttendanceSettings
+import com.example.orgcore.internal.attendance.AttendanceSettingsImpl
+import com.example.orgcore.internal.attendance.cache.UserAttendanceConfigurationCache
 import com.example.orgcore.internal.attendance.cache.UserAttendanceRapportCache
+import com.example.orgcore.internal.attendance.decoder.AttendanceConfigCodecs
+import com.example.orgcore.internal.attendance.model.AttendanceActionType
+import com.example.orgcore.internal.attendance.model.AttendanceConfigOperation
+import com.example.orgcore.internal.attendance.request.FakeUserAttendanceConfigurationRequest
 import com.example.orgcore.internal.attendance.request.FakeUserAttendanceRapportRequest
+import com.example.orgcore.internal.attendance.sync.UserAttendanceConfigurationSynchronizer
 import com.example.orgcore.internal.attendance.sync.UserAttendanceRapportSynchronizer
 import com.example.orgcore.internal.commun.event.OrgEventListener
 import com.example.orgcore.internal.commun.event.OrgEventNotifier
-import com.example.orgcore.internal.commun.sync.AccountCompositeSynchronizer
+import com.example.orgcore.internal.commun.sync.CompositeSynchronizer
 import com.example.orgcore.internal.commun.sync.SequentialSynchronizer
 import com.example.orgcore.internal.commun.sync.Synchronizer
 import com.example.orgcore.internal.network.ConnectivityManagerNetworkMonitor
@@ -93,8 +101,22 @@ internal object ServicesProvider {
             accountSettings = accountSettings
         )
 
-        val accountComposite = AccountCompositeSynchronizer(listOf(userSync, relatedSync))
-        return SequentialSynchronizer(listOf(accountComposite, userAttendanceRapport))
+        val accountComposite = CompositeSynchronizer(listOf(userSync, relatedSync))
+
+        val attendanceSettings = getAttendanceSettings(context)
+        val attendanceConfig = UserAttendanceConfigurationSynchronizer(
+            userAttendanceConfigurationRequest = FakeUserAttendanceConfigurationRequest(authProvider),
+            userAttendanceConfigurationCache = UserAttendanceConfigurationCache(attendanceSettings),
+            attendanceSettings = attendanceSettings
+        )
+
+        val attendanceComposite = CompositeSynchronizer(
+            listOf(attendanceConfig, userAttendanceRapport)
+        )
+
+        return SequentialSynchronizer(
+            listOf(accountComposite, attendanceComposite)
+        )
     }
 
     fun getAttendanceProvider(context: Context): AttendanceProvider =
@@ -102,6 +124,29 @@ internal object ServicesProvider {
             context = context,
             authenticationProvider = getAuthenticationProvider(context)
         )
+
+    fun getAttendanceSettings(context: Context): AttendanceSettings {
+        val dataStore = getDataStoreServices()
+        return AttendanceSettingsImpl(
+            weekendDaysProvider = dataStore.getJsonDataStoreProvider(
+                context = context,
+                jsonCodec = AttendanceConfigCodecs.weekendDays(),
+                operation = AttendanceConfigOperation(AttendanceActionType.WEEKEND_DAYS)
+            ),
+            staticHolidaysProvider = dataStore.getJsonDataStoreProvider(
+                context = context,
+                jsonCodec = AttendanceConfigCodecs.staticHolidays(),
+                operation = AttendanceConfigOperation(AttendanceActionType.STATIC_HOLIDAYS)
+            ),
+            dynamicHolidaysProvider = dataStore.getJsonDataStoreProvider(
+                context = context,
+                jsonCodec = AttendanceConfigCodecs.dynamicHolidays(),
+                operation = AttendanceConfigOperation(AttendanceActionType.DYNAMIC_HOLIDAYS)
+            ),
+            longDataStoreProvider = dataStore.getLongDataStoreProvider(context),
+            booleanDataStoreProvider = dataStore.getBooleanDataStoreProvider(context)
+        )
+    }
 
     fun getAttendanceEventsDispatcher(): OrgEventNotifier = AttendanceEventHandler
 

@@ -5,7 +5,7 @@ import com.example.orgcore.api.model.NetworkResult
 import com.example.orgcore.internal.attendance.mapper.toAttendance
 import com.example.orgcore.internal.attendance.mapper.toDBAttendance
 import com.example.orgcore.internal.attendance.model.Attendance
-import com.example.orgcore.internal.attendance.model.CancelAttendanceRequestConstraints
+import com.example.orgcore.internal.attendance.model.CancelAttendanceRequestOperation
 import com.example.orgcore.internal.commun.LoggerHelper
 import com.example.orgcore.internal.commun.cache.OfflineCache
 import com.example.orgcore.internal.commun.executor.RequestExecutor
@@ -24,16 +24,16 @@ internal class CancelAttendanceRequestExecutor(
     private val networkMonitor: NetworkMonitor,
     private val accountDataApi: AccountDataApi,
     private val offlineCache: OfflineCache<DBOfflineRequest>,
-    private val serverRequest: (CancelAttendanceRequestConstraints)->ServerRequest<Attendance>,
-    private val cache: (CancelAttendanceRequestConstraints)->OfflineCache<Attendance>
-): RequestExecutor<DBAttendance, CancelAttendanceRequestConstraints> {
+    private val serverRequest: (CancelAttendanceRequestOperation)->ServerRequest<Attendance>,
+    private val cache: (CancelAttendanceRequestOperation)->OfflineCache<Attendance>
+): RequestExecutor<DBAttendance, CancelAttendanceRequestOperation> {
 
     companion object {
         private const val CLASS_NAME = "CancelAttendanceRequestExecutor"
         private const val TAG = "ATTENDANCE"
     }
 
-    override suspend fun execute(constraint: CancelAttendanceRequestConstraints): RequestResult<DBAttendance> {
+    override suspend fun execute(constraint: CancelAttendanceRequestOperation): RequestResult<DBAttendance> {
         LoggerHelper.logger.i(
             TAG,
             "$CLASS_NAME|execute|constraint: $constraint"
@@ -54,7 +54,7 @@ internal class CancelAttendanceRequestExecutor(
                 val dbRequest = DBOfflineRequest(
                     requestUuid = uuid,
                     priority = constraint.priority,
-                    requestType = constraint.requestType,
+                    requestType = constraint.featureType,
                     payloadJson = request.payload(),
                     createdAt = System.currentTimeMillis()
                 )

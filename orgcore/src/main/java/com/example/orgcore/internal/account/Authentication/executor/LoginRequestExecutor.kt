@@ -2,7 +2,7 @@ package com.example.orgcore.internal.account.Authentication.executor
 
 import com.example.orgcore.api.account.model.AuthenticationErrorType
 import com.example.orgcore.api.model.NetworkResult
-import com.example.orgcore.internal.account.Authentication.model.LoginRequestConstrains
+import com.example.orgcore.internal.account.Authentication.model.LoginRequestOperation
 import com.example.orgcore.internal.account.model.Account
 import com.example.orgcore.internal.commun.LoggerHelper
 import com.example.orgcore.internal.commun.cache.OfflineCache
@@ -16,16 +16,16 @@ import kotlinx.coroutines.withContext
 
 internal class LoginRequestExecutor(
     private val networkMonitor: NetworkMonitor,
-    private val serverRequest: (LoginRequestConstrains)->ServerRequest<Account>,
-    private val cache: (LoginRequestConstrains)->OfflineCache<Account>
-): RequestExecutor<Account, LoginRequestConstrains> {
+    private val serverRequest: (LoginRequestOperation)->ServerRequest<Account>,
+    private val cache: (LoginRequestOperation)->OfflineCache<Account>
+): RequestExecutor<Account, LoginRequestOperation> {
     
     companion object{
         private const val CLASS_NAME = "LoginRequestExecutor"
         private const val TAG = "AUTHENTICATION"
     }
     
-    override suspend fun execute(constraint: LoginRequestConstrains): RequestResult<Account> {
+    override suspend fun execute(constraint: LoginRequestOperation): RequestResult<Account> {
         LoggerHelper.logger.i(TAG, "${CLASS_NAME}|execute|username: ${constraint.username}")
         return withContext(Dispatchers.IO) {
             if (constraint.username.isBlank() || constraint.password.isBlank()) {

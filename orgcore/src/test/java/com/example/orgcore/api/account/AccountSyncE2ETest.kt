@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -49,6 +50,8 @@ class AccountSyncE2ETest {
             ServicesProvider.getAccountSettings(context).isUserAccountSynchronized.updateData(false)
             ServicesProvider.getAccountSettings(context).isRelatedUserAccountSynchronized.updateData(false)
             ServicesProvider.getAccountSettings(context).isUserAttendanceRapportSynchronized.updateData(false)
+            ServicesProvider.getAttendanceSettings(context)
+                .isUserAttendanceConfigurationSynchronized.updateData(false)
         }
         
         setNetworkConnected(true)
@@ -56,21 +59,21 @@ class AccountSyncE2ETest {
 
     @Test
     fun `full synchronization flow success`() = runTest {
-        // 1. Authenticate user
+        //  Authenticate user
         val authResult = AuthenticationApi.requestAuthentication("worker", "psw")
         assertTrue("Authentication should succeed", authResult is Result.Success)
 
-        // 2. Trigger synchronization
+        //  Trigger synchronization
         AccountApi.fetchData()
 
-        // 3. Observe and verify sync result event
+        //  Observe and verify sync result event
         val event = AccountApi.observeAccountEvents(AccountEventTypes.ACCOUNT_FETCH_RESULT)
             .filterIsInstance<AccountFetchDataResult>()
             .first()
         
         assertEquals(SyncResult.Success, event.result)
 
-        // 4. Verify Database Persistence
+        //  Verify Database Persistence
         val allAccounts = accountDataApi.getAccountsByChunk(0, 10)
         assertTrue("Database should contain cached accounts", allAccounts.isNotEmpty())
         
@@ -78,7 +81,7 @@ class AccountSyncE2ETest {
         assertNotNull("Owner account should be in DB", cachedUser)
         assertTrue("Owner account should be marked as user", cachedUser!!.isUser)
 
-        // 5. Verify Attendance Persistence via AttendanceApi matches expected fake data
+        //  Verify Attendance Persistence via AttendanceApi matches expected fake data
         val expectedAttendances = FakeData.getFakeData(AccountUserType.WORKER).attendance
         val cachedAttendances = AttendanceApi.getAttendanceRapportByAccountId(cachedUser.id)
         
@@ -90,31 +93,76 @@ class AccountSyncE2ETest {
             assertEquals(expectedAttendances[index].attendanceStatus, orgAttendance.attendanceStatus)
         }
 
-        // 6. Verify Settings flags
+        // Verify Settings flags and attendance configuration
         val settings = ServicesProvider.getAccountSettings(context)
         assertTrue(settings.isUserAccountSynchronized.getData(false))
         assertTrue(settings.isRelatedUserAccountSynchronized.getData(false))
         assertTrue(settings.isUserAttendanceRapportSynchronized.getData(false))
+        assertAttendanceConfigurationPersisted()
+    }
+
+    @Test
+    fun `isSynchronized is false when attendance configuration flag is false`() = runTest {
+        val accountSettings = ServicesProvider.getAccountSettings(context)
+        accountSettings.isUserAccountSynchronized.updateData(true)
+        accountSettings.isRelatedUserAccountSynchronized.updateData(true)
+        accountSettings.isUserAttendanceRapportSynchronized.updateData(true)
+        val attendanceSettings = ServicesProvider.getAttendanceSettings(context)
+        val synchronizer = ServicesProvider.getAccountSynchronizer(context)
+
+        attendanceSettings.isUserAttendanceConfigurationSynchronized.updateData(false)
+        assertFalse(synchronizer.isSynchronized())
+
+        attendanceSettings.isUserAttendanceConfigurationSynchronized.updateData(true)
+        assertTrue(synchronizer.isSynchronized())
     }
 
     @Test
     fun `sync ignored when already synchronized`() = runTest {
-        // 1. Setup as already synchronized
+        //  Setup as already synchronized
         val settings = ServicesProvider.getAccountSettings(context)
         settings.isUserAccountSynchronized.updateData(true)
         settings.isRelatedUserAccountSynchronized.updateData(true)
         settings.isUserAttendanceRapportSynchronized.updateData(true)
+        ServicesProvider.getAttendanceSettings(context)
+            .isUserAttendanceConfigurationSynchronized.updateData(true)
 
-        // 2. Trigger sync
+        // Trigger sync
         AccountApi.fetchData()
         
-        // 3. Verify success immediately (from cache/guard check)
+        //  Verify success immediately (from cache/guard check)
         val event = AccountApi.observeAccountEvents(AccountEventTypes.ACCOUNT_FETCH_RESULT)
             .filterIsInstance<AccountFetchDataResult>()
             .first()
             
         assertEquals(SyncResult.Success, event.result)
         // Note: Real network check would show 0 calls, but here we verify flow doesn't break
+    }
+
+    private suspend fun assertAttendanceConfigurationPersisted() {
+        val expected = FakeData.Employee.attendanceConfiguration
+        val settings = ServicesProvider.getAttendanceSettings(context)
+
+        assertEquals(expected.weekendDays, settings.weekendDays.getData(emptySet()))
+        assertEquals(expected.staticHolidays, settings.staticHolidays.getData(emptyList()))
+        assertEquals(expected.dynamicHolidays, settings.dynamicHolidays.getData(emptyMap()))
+        assertEquals(
+            expected.minPartialDayDurationMillis,
+            settings.minPartialDayDurationMillis.getData(0L)
+        )
+        assertEquals(
+            expected.maxPartialDayDurationMillis,
+            settings.maxPartialDayDurationMillis.getData(0L)
+        )
+        assertEquals(
+            expected.workStartMillisOfDay,
+            settings.workStartMillisOfDay.getData(0L)
+        )
+        assertEquals(
+            expected.workEndMillisOfDay,
+            settings.workEndMillisOfDay.getData(0L)
+        )
+        assertTrue(settings.isUserAttendanceConfigurationSynchronized.getData(false))
     }
 
     private fun setNetworkConnected(connected: Boolean) {
