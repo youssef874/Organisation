@@ -97,48 +97,6 @@ internal class OrganisationDaoTest {
     }
 
     @Test
-    fun getAttendanceByAccountId() = runTest {
-        val accountId = accountDao.insert(createAccount("AttendanceUser"))
-        val id = attendanceDao.insert(
-            AttendanceEntity(
-                accountId = accountId,
-                checkIn = 1000L,
-                checkOut = 2000L,
-                date = 10000L,
-                attendanceStatus = AttendanceEntity.STATUS_PRESENT,
-                requestReason = "None",
-                requestedStatus = null
-            )
-        )
-
-        val records = attendanceDao.getAttendanceByAccountId(accountId)
-        assertEquals(1, records.size)
-        assertEquals(AttendanceEntity.STATUS_PRESENT, records[0].attendanceStatus)
-        assertEquals(id, records.first().id)
-    }
-
-    @Test
-    fun observeAttendanceByAccountId() = runTest {
-        val accountId = accountDao.insert(createAccount("ObserverUser"))
-        val id = attendanceDao.insert(
-            AttendanceEntity(
-                accountId = accountId,
-                checkIn = 1000L,
-                checkOut = 2000L,
-                date = 10000L,
-                attendanceStatus = AttendanceEntity.STATUS_ABSENT,
-                requestedStatus = AttendanceEntity.STATUS_PRESENT
-            )
-        )
-
-        val records = attendanceDao.observeAttendanceByAccountId(accountId).first()
-        assertEquals(1, records.size)
-        assertEquals(AttendanceEntity.STATUS_ABSENT, records[0].attendanceStatus)
-        assertEquals(AttendanceEntity.STATUS_PRESENT, records[0].requestedStatus)
-        assertEquals( id , records.first().id)
-    }
-
-    @Test
     fun getAttendanceByAccountAndDate() = runTest {
         val accountId = accountDao.insert(createAccount("DateUser"))
         val targetDate = 123456789L
@@ -204,6 +162,61 @@ internal class OrganisationDaoTest {
     }
 
     @Test
+    fun uniqueIndexOnAccountIdAndDate_replacesDuplicateDay() = runTest {
+        val accountId = accountDao.insert(createAccount("UniqueDayUser"))
+        val otherAccountId = accountDao.insert(createAccount("OtherUniqueDayUser"))
+        val day = 10000L
+        val nextDay = 20000L
+
+        attendanceDao.insert(
+            AttendanceEntity(
+                accountId = accountId,
+                checkIn = 1L,
+                checkOut = 2L,
+                date = day,
+                attendanceStatus = AttendanceEntity.STATUS_ABSENT
+            )
+        )
+        attendanceDao.insert(
+            AttendanceEntity(
+                accountId = accountId,
+                checkIn = 3L,
+                checkOut = 4L,
+                date = day,
+                attendanceStatus = AttendanceEntity.STATUS_PRESENT
+            )
+        )
+        attendanceDao.insert(
+            AttendanceEntity(
+                accountId = accountId,
+                checkIn = 0L,
+                checkOut = 0L,
+                date = nextDay,
+                attendanceStatus = AttendanceEntity.STATUS_PRESENT
+            )
+        )
+        attendanceDao.insert(
+            AttendanceEntity(
+                accountId = otherAccountId,
+                checkIn = 0L,
+                checkOut = 0L,
+                date = day,
+                attendanceStatus = AttendanceEntity.STATUS_PRESENT
+            )
+        )
+
+        val records = attendanceDao.getAttendancesByDateRange(accountId, day, nextDay)
+        assertEquals(2, records.size)
+        val replaced = records.first { it.date == day }
+        assertEquals(AttendanceEntity.STATUS_PRESENT, replaced.attendanceStatus)
+        assertEquals(3L, replaced.checkIn)
+
+        val otherAccountRecords =
+            attendanceDao.getAttendancesByDateRange(otherAccountId, day, day)
+        assertEquals(1, otherAccountRecords.size)
+    }
+
+    @Test
     fun getAndObserveAttendancesByDateRangeDao() = runTest {
         val accountId = accountDao.insert(createAccount("RangeUser"))
         attendanceDao.insert(AttendanceEntity(accountId = accountId, checkIn = 0, checkOut = 0, date = 100L, attendanceStatus = AttendanceEntity.STATUS_PRESENT))
@@ -216,39 +229,6 @@ internal class OrganisationDaoTest {
 
         val flowList = attendanceDao.observeAttendancesByDateRange(accountId, 50L, 350L).first()
         assertEquals(3, flowList.size)
-
-        val chunked = attendanceDao.getAttendancesByDateRangeChunked(accountId, 50L, 350L, limit = 2, offset = 0)
-        assertEquals(2, chunked.size)
-
-        val paged = attendanceDao.getAttendancesByDateRangePaged(accountId, 50L, 350L)
-        assertNotNull(paged)
-    }
-
-    @Test
-    fun observeAttendancesByDateRangeChunkedDao() = runTest {
-        val accountId = accountDao.insert(createAccount("RangeUser2"))
-        attendanceDao.insert(AttendanceEntity(accountId = accountId, checkIn = 0, checkOut = 0, date = 100L, attendanceStatus = AttendanceEntity.STATUS_PRESENT))
-        attendanceDao.insert(AttendanceEntity(accountId = accountId, checkIn = 0, checkOut = 0, date = 200L, attendanceStatus = AttendanceEntity.STATUS_PRESENT))
-
-        val observeChunked = attendanceDao.observeAttendancesByDateRangeChunked(accountId, 50L, 250L, limit = 1, offset = 0).first()
-        assertEquals(1, observeChunked.size)
-        assertEquals(100L, observeChunked[0].date)
-    }
-
-    @Test
-    fun getAttendanceCountByStatusAndDateRangeDao() = runTest {
-        val accountId = accountDao.insert(createAccount("CountUser"))
-        attendanceDao.insert(AttendanceEntity(accountId = accountId, checkIn = 0, checkOut = 0, date = 100L, attendanceStatus = AttendanceEntity.STATUS_ABSENT))
-        attendanceDao.insert(AttendanceEntity(accountId = accountId, checkIn = 0, checkOut = 0, date = 200L, attendanceStatus = AttendanceEntity.STATUS_ABSENT))
-        attendanceDao.insert(AttendanceEntity(accountId = accountId, checkIn = 0, checkOut = 0, date = 300L, attendanceStatus = AttendanceEntity.STATUS_PRESENT))
-
-        val count = attendanceDao.getAttendanceCountByStatusAndDateRange(
-            accountId = accountId,
-            attendanceStatus = AttendanceEntity.STATUS_ABSENT,
-            startDate = 50L,
-            endDate = 250L
-        )
-        assertEquals(2, count)
     }
 
     @Test

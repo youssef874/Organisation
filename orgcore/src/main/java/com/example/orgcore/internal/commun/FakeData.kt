@@ -124,7 +124,7 @@ sealed class FakeData {
                     attendanceStatus = AttendanceStatus.PAID_LEAVE
                 )
             )
-        internal override val attendanceConfiguration: AttendanceConfiguration
+        override val attendanceConfiguration: AttendanceConfiguration
             get() = AttendanceConfiguration(
                 weekendDays = setOf(WeekendDay.SATURDAY, WeekendDay.SUNDAY),
                 staticHolidays = listOf(

@@ -12,26 +12,6 @@ import kotlinx.coroutines.flow.Flow
 internal interface AttendanceProvider {
 
     /**
-     * Retrieves all attendance report records for a specific account.
-     *
-     * @param accountId The ID of the account.
-     * @return A list of all [OrgAttendance] records for the account.
-     */
-    suspend fun getAttendanceRapportByAccountId(
-        accountId: Long
-    ): List<OrgAttendance>
-
-    /**
-     * Observes all attendance report records for a specific account.
-     *
-     * @param accountId The ID of the account.
-     * @return A [Flow] emitting a list of all [OrgAttendance] records for the account whenever changes occur.
-     */
-    fun observeAttendanceRapportByAccountId(
-        accountId: Long
-    ): Flow<List<OrgAttendance>>
-
-    /**
      * Retrieves attendance report records for a specific account within a date range.
      *
      * @param accountId The ID of the account.
@@ -52,7 +32,9 @@ internal interface AttendanceProvider {
      * @param startRange The start timestamp/epoch date (inclusive).
      * @param endRange The end timestamp/epoch date (inclusive).
      * @param page The page number (starting from 0).
-     * @param pageSize The number of records per page.
+     * @param pageSize The number of days covered by one page (window size); a page returns
+     * at most this many items, fewer or none when those days have no data.
+     * Pages are consecutive day windows; an empty page does not mean the end of the range.
      * @return A list of [OrgAttendance] records for the requested chunk.
      */
     suspend fun getAttendanceRapportByRangeChunked(
@@ -70,7 +52,9 @@ internal interface AttendanceProvider {
      * @param startRange The start timestamp/epoch date (inclusive).
      * @param endRange The end timestamp/epoch date (inclusive).
      * @param page The page number (starting from 0).
-     * @param pageSize The number of records per page.
+     * @param pageSize The number of days covered by one page (window size); a page returns
+     * at most this many items, fewer or none when those days have no data.
+     * Pages are consecutive day windows; an empty page does not mean the end of the range.
      * @return A [Flow] emitting a list of [OrgAttendance] records for the requested chunk whenever changes occur.
      */
     fun observeAttendanceRapportByRangeChunked(
@@ -166,20 +150,6 @@ internal interface AttendanceProvider {
     ): Flow<Int>
 
     /**
-     * Retrieves all attendance report records for the authenticated user.
-     *
-     * @return A list of all [OrgAttendance] records for the authenticated user.
-     */
-    suspend fun getUserAttendanceRapport(): List<OrgAttendance>
-
-    /**
-     * Observes all attendance report records for the authenticated user.
-     *
-     * @return A [Flow] emitting a list of all [OrgAttendance] records for the authenticated user.
-     */
-    fun observeUserAttendanceRapport(): Flow<List<OrgAttendance>>
-
-    /**
      * Retrieves attendance report records for the authenticated user within a date range.
      *
      * @param startRange The start timestamp/epoch date (inclusive).
@@ -197,7 +167,9 @@ internal interface AttendanceProvider {
      * @param startRange The start timestamp/epoch date (inclusive).
      * @param endRange The end timestamp/epoch date (inclusive).
      * @param page The page number (starting from 0).
-     * @param pageSize The number of records per page.
+     * @param pageSize The number of days covered by one page (window size); a page returns
+     * at most this many items, fewer or none when those days have no data.
+     * Pages are consecutive day windows; an empty page does not mean the end of the range.
      * @return A list of [OrgAttendance] records for the requested chunk.
      */
     suspend fun getUserAttendanceRapportByRangeChunked(
@@ -213,7 +185,9 @@ internal interface AttendanceProvider {
      * @param startRange The start timestamp/epoch date (inclusive).
      * @param endRange The end timestamp/epoch date (inclusive).
      * @param page The page number (starting from 0).
-     * @param pageSize The number of records per page.
+     * @param pageSize The number of days covered by one page (window size); a page returns
+     * at most this many items, fewer or none when those days have no data.
+     * Pages are consecutive day windows; an empty page does not mean the end of the range.
      * @return A [Flow] emitting a list of [OrgAttendance] records for the requested chunk.
      */
     fun observeUserAttendanceRapportByRangeChunked(

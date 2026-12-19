@@ -83,11 +83,18 @@ class AccountSyncE2ETest {
 
         //  Verify Attendance Persistence via AttendanceApi matches expected fake data
         val expectedAttendances = FakeData.getFakeData(AccountUserType.WORKER).attendance
-        val cachedAttendances = AttendanceApi.getAttendanceRapportByAccountId(cachedUser.id)
-        
-        assertEquals("Cached attendances count should match expected", expectedAttendances.size, cachedAttendances.size)
+        val cachedAttendances = expectedAttendances.map { expected ->
+            AttendanceApi.getAttendanceRapportForDay(cachedUser.id, expected.date)
+        }
+
+        assertEquals(
+            "Cached attendances count should match expected",
+            expectedAttendances.size,
+            cachedAttendances.count { it != null }
+        )
         cachedAttendances.forEachIndexed { index, orgAttendance ->
-            assertEquals(expectedAttendances[index].checkIn, orgAttendance.checkIn)
+            assertNotNull("Attendance for date ${expectedAttendances[index].date} should be persisted", orgAttendance)
+            assertEquals(expectedAttendances[index].checkIn, orgAttendance!!.checkIn)
             assertEquals(expectedAttendances[index].checkOut, orgAttendance.checkOut)
             assertEquals(expectedAttendances[index].date, orgAttendance.date)
             assertEquals(expectedAttendances[index].attendanceStatus, orgAttendance.attendanceStatus)

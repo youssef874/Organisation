@@ -33,6 +33,7 @@ class AttendanceProviderDefaultIntegrationTest {
     private lateinit var fakeAuthProvider: FakeAuthenticationProvider
     private lateinit var fakeEventNotifier: FakeOrgEventNotifier
     private lateinit var networkMonitor: FakeNetworkMonitor
+    private lateinit var attendanceSettings: FakeAttendanceSettings
     private lateinit var attendanceProvider: AttendanceProviderDefault
 
     @Before
@@ -45,65 +46,17 @@ class AttendanceProviderDefaultIntegrationTest {
         fakeAuthProvider = FakeAuthenticationProvider()
         fakeEventNotifier = FakeOrgEventNotifier()
         networkMonitor = FakeNetworkMonitor(true)
+        attendanceSettings = FakeAttendanceSettings()
 
         attendanceProvider = AttendanceProviderDefault(
             context = context,
+            attendanceSettings = attendanceSettings,
             accountDataApi = accountDataApi,
             authenticationProvider = fakeAuthProvider,
             networkMonitor = networkMonitor,
             attendanceEventNotifier = fakeEventNotifier,
             offlineRequestDataApi = offlineRequestDataApi
         )
-    }
-
-    @Test
-    fun `integration getAttendanceRapportByAccountId retrieves records from database`() = runTest {
-        val accountId = 15L
-        val dbAttendance = DBAttendance(
-            id = 1L,
-            accountId = accountId,
-            serverId = "att_100",
-            date = 1000L,
-            checkIn = 100L,
-            checkOut = 500L,
-            attendanceStatus = "present"
-        )
-        fakeAccountProvider.addAttendance(dbAttendance)
-
-        val result = attendanceProvider.getAttendanceRapportByAccountId(accountId)
-        assertEquals(1, result.size)
-        assertEquals(1L, result[0].id)
-    }
-
-    @Test
-    fun `integration getUserAttendanceRapport resolves user and returns attendance list`() = runTest {
-        val serverId = "server_worker_1"
-        val localAccountId = 42L
-        val mockAccount = DBAccount(
-            id = localAccountId,
-            name = "Worker One",
-            isUser = true,
-            accountType = 3,
-            serverId = serverId
-        )
-
-        fakeAuthProvider.authenticatedUserServerIdDataStoreItemProvider.updateData(serverId)
-        fakeAccountProvider.addAccountWithDetails(mockAccount)
-
-        val dbAttendance = DBAttendance(
-            id = 5L,
-            accountId = localAccountId,
-            serverId = "att_worker_1",
-            date = 2000L,
-            checkIn = 200L,
-            checkOut = 600L,
-            attendanceStatus = AttendanceStatus.PRESENT
-        )
-        fakeAccountProvider.addAttendance(dbAttendance)
-
-        val result = attendanceProvider.getUserAttendanceRapport()
-        assertEquals(1, result.size)
-        assertEquals(5L, result[0].id)
     }
 
     @Test

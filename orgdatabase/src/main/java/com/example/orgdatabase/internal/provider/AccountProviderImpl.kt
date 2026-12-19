@@ -13,6 +13,7 @@ import com.example.orgdatabase.internal.entity.EmailEntity
 import com.example.orgdatabase.internal.entity.PhoneNumberEntity
 import com.example.orgdatabase.internal.mapper.extractEmails
 import com.example.orgdatabase.internal.mapper.extractPhoneNumbers
+import com.example.orgdatabase.internal.mapper.normalizeToLocalDayStart
 import com.example.orgdatabase.internal.mapper.toAccountEntity
 import com.example.orgdatabase.internal.mapper.toAttendanceEntity
 import com.example.orgdatabase.internal.mapper.toDBAccount
@@ -198,23 +199,23 @@ internal class AccountProviderImpl(
     override suspend fun updateAttendanceStatus(accountId: Long, date: Long, status: String, requestedStatus: String?): Boolean {
         LoggerHelper.logger.d(TAG, "$CLASS_NAME updateAttendanceStatus id: $accountId, date: $date, status: $status, requestedStatus: $requestedStatus")
         return try {
-            attendanceDao.updateAttendanceStatus(accountId, date, status, requestedStatus) > 0
+            attendanceDao.updateAttendanceStatus(
+                accountId,
+                normalizeToLocalDayStart(date),
+                status,
+                requestedStatus
+            ) > 0
         } catch (e: Exception) {
             LoggerHelper.logger.e(TAG, "$CLASS_NAME updateAttendanceStatus exception: ${e.message}")
             false
         }
     }
 
-    override suspend fun getAttendancesByAccountId(accountId: Long): List<DBAttendance> {
-        return attendanceDao.getAttendanceByAccountId(accountId).map { it.toDBAttendance() }
-    }
-
-    override fun observeAttendancesByAccountId(accountId: Long): Flow<List<DBAttendance>> {
-        return attendanceDao.observeAttendanceByAccountId(accountId).map { list -> list.map { it.toDBAttendance() } }
-    }
-
     override suspend fun getAttendanceByDate(accountId: Long, date: Long): DBAttendance? {
-        return attendanceDao.getAttendanceByAccountAndDate(accountId, date)?.toDBAttendance()
+        return attendanceDao.getAttendanceByAccountAndDate(
+            accountId,
+            normalizeToLocalDayStart(date)
+        )?.toDBAttendance()
     }
 
     override suspend fun getAttendanceByDateAndAccountServerId(date: Long, accountServerId: String): DBAttendance? {
@@ -228,58 +229,18 @@ internal class AccountProviderImpl(
     }
 
     override fun observeAttendanceByDate(accountId: Long, date: Long): Flow<DBAttendance?> {
-        return attendanceDao.observeAttendanceByAccountAndDate(accountId, date).map { it?.toDBAttendance() }
+        return attendanceDao.observeAttendanceByAccountAndDate(
+            accountId,
+            normalizeToLocalDayStart(date)
+        ).map { it?.toDBAttendance() }
     }
 
     override suspend fun getAttendancesByDateRange(accountId: Long, startDate: Long, endDate: Long): List<DBAttendance> {
         return attendanceDao.getAttendancesByDateRange(accountId, startDate, endDate).map { it.toDBAttendance() }
     }
 
-    override suspend fun getAttendanceCountByStatusAndDateRange(
-        accountId: Long,
-        attendanceStatus: String,
-        startDate: Long,
-        endDate: Long
-    ): Int {
-        return try {
-            LoggerHelper.logger.d(
-                TAG,
-                "$CLASS_NAME getAttendanceCountByStatusAndDateRange id: $accountId, status: $attendanceStatus, startDate: $startDate, endDate: $endDate"
-            )
-            attendanceDao.getAttendanceCountByStatusAndDateRange(accountId, attendanceStatus, startDate, endDate)
-        } catch (e: Exception) {
-            LoggerHelper.logger.e(TAG, "$CLASS_NAME getAttendanceCountByStatusAndDateRange exception: ${e.message}")
-            0
-        }
-    }
-
     override fun observeAttendancesByDateRange(accountId: Long, startDate: Long, endDate: Long): Flow<List<DBAttendance>> {
         return attendanceDao.observeAttendancesByDateRange(accountId, startDate, endDate).map { list -> list.map { it.toDBAttendance() } }
-    }
-
-    override suspend fun getAttendancesByDateRangeChunked(accountId: Long, startDate: Long, endDate: Long, page: Int, pageSize: Int): List<DBAttendance> {
-        return attendanceDao.getAttendancesByDateRangeChunked(accountId, startDate, endDate, pageSize, pageSize * page).map { it.toDBAttendance() }
-    }
-
-    override fun observeAttendancesByDateRangeChunked(accountId: Long, startDate: Long, endDate: Long, page: Int, pageSize: Int): Flow<List<DBAttendance>> {
-        return attendanceDao.observeAttendancesByDateRangeChunked(accountId, startDate, endDate, pageSize, pageSize * page).map { list -> list.map { it.toDBAttendance() } }
-    }
-
-    override fun getAttendancesByDateRangePaged(accountId: Long, startDate: Long, endDate: Long): PagingSource<Int, DBAttendance> {
-        return MappedPagingSource(
-            attendanceDao.getAttendancesByDateRangePaged(accountId, startDate, endDate)
-        ) { it.toDBAttendance() }
-    }
-
-    override suspend fun getAttendancesByAccountIdChunked(accountId: Long, page: Int, pageSize: Int): List<DBAttendance> {
-        return attendanceDao.getAttendanceByAccountIdChunked(accountId, pageSize, pageSize * page)
-            .map { it.toDBAttendance() }
-    }
-
-    override fun getAttendancesPaged(accountId: Long): PagingSource<Int, DBAttendance> {
-        return MappedPagingSource(
-            attendanceDao.getAttendanceByAccountIdPaged(accountId)
-        ) { it.toDBAttendance() }
     }
 
     override suspend fun getAccountWithDetailsById(accountId: Long): DBAccount? {

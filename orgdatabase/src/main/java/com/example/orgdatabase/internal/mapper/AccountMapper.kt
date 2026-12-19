@@ -59,7 +59,7 @@ internal fun DBAttendance.toAttendanceEntity(): AttendanceEntity {
         serverId = serverId,
         checkIn = checkIn,
         checkOut = checkOut,
-        date = date,
+        date = normalizeToLocalDayStart(date),
         attendanceStatus = attendanceStatus,
         requestReason = requestReason,
         requestedStatus = requestedStatus

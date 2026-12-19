@@ -122,6 +122,7 @@ internal object ServicesProvider {
     fun getAttendanceProvider(context: Context): AttendanceProvider =
         AttendanceProviderDefault(
             context = context,
+            attendanceSettings = getAttendanceSettings(context),
             authenticationProvider = getAuthenticationProvider(context)
         )
 

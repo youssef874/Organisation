@@ -13,6 +13,7 @@ import com.example.orgcore.internal.ServicesProvider
 import com.example.orgcore.internal.account.Authentication.provider.AuthenticationProvider
 import com.example.orgcore.internal.attendance.mapper.toAttendanceFailReason
 import com.example.orgcore.internal.attendance.mapper.toOrgAttendance
+import com.example.orgcore.internal.attendance.model.AttendanceConfiguration
 import com.example.orgcore.internal.attendance.model.CancelAttendanceRequestOperation
 import com.example.orgcore.internal.commun.LoggerHelper
 import com.example.orgcore.internal.commun.RequestExecutorProvider
@@ -22,13 +23,33 @@ import com.example.orgcore.internal.commun.model.RequestResult
 import com.example.orgcore.internal.network.NetworkMonitor
 import com.example.orgdatabase.public.api.AccountDataApi
 import com.example.orgdatabase.public.api.OfflineRequestDataApi
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Calendar
+import java.util.TimeZone
 
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class AttendanceProviderDefault(
     private val context: Context,
+    private val attendanceSettings: AttendanceSettings,
     private val accountDataApi: AccountDataApi = AccountDataApi(context),
     private val authenticationProvider: AuthenticationProvider = ServicesProvider.getAuthenticationProvider(
         context
@@ -44,27 +65,7 @@ internal class AttendanceProviderDefault(
         private const val CLASS_NAME = "AttendanceProviderDefault"
     }
 
-    override suspend fun getAttendanceRapportByAccountId(
-        accountId: Long
-    ): List<OrgAttendance> {
-        LoggerHelper.logger.i(
-            TAG,
-            "$CLASS_NAME|getAttendanceRapportByAccountId|accountId: $accountId"
-        )
-        return accountDataApi.getAttendancesByAccountId(accountId).map { it.toOrgAttendance() }
-    }
-
-    override fun observeAttendanceRapportByAccountId(
-        accountId: Long
-    ): Flow<List<OrgAttendance>> {
-        LoggerHelper.logger.i(
-            TAG,
-            "$CLASS_NAME|observeAttendanceRapportByAccountId|accountId: $accountId"
-        )
-        return accountDataApi.observeAttendancesByAccountId(accountId).map { list ->
-            list.map { it.toOrgAttendance() }
-        }
-    }
+    private val collectorFailureBudget = CollectorFailureBudget()
 
     override suspend fun getAttendanceRapportByRange(
         accountId: Long,
@@ -75,8 +76,7 @@ internal class AttendanceProviderDefault(
             TAG,
             "$CLASS_NAME|getAttendanceRapportByRange|accountId: $accountId, startRange: $startRange, endRange: $endRange"
         )
-        return accountDataApi.getAttendancesByDateRange(accountId, startRange, endRange)
-            .map { it.toOrgAttendance() }
+        return getMergedRange(accountId, startRange, endRange)
     }
 
     override suspend fun getAttendanceRapportByRangeChunked(
@@ -90,13 +90,13 @@ internal class AttendanceProviderDefault(
             TAG,
             "$CLASS_NAME|getAttendanceRapportByRangeChunked|accountId: $accountId, page: $page, pageSize: $pageSize"
         )
-        return accountDataApi.getAttendancesByDateRangeChunked(
-            accountId,
-            startRange,
-            endRange,
-            page,
-            pageSize
-        ).map { it.toOrgAttendance() }
+        val window = computePageWindow(startRange, endRange, page, pageSize)
+            ?: return emptyList()
+        return getMergedRange(
+            accountId = accountId,
+            startRange = window.startMillis,
+            endRange = window.endMillis
+        )
     }
 
     override fun observeAttendanceRapportByRangeChunked(
@@ -110,15 +110,13 @@ internal class AttendanceProviderDefault(
             TAG,
             "$CLASS_NAME|observeAttendanceRapportByRangeChunked|accountId: $accountId, page: $page, pageSize: $pageSize"
         )
-        return accountDataApi.observeAttendancesByDateRangeChunked(
-            accountId,
-            startRange,
-            endRange,
-            page,
-            pageSize
-        ).map { list ->
-            list.map { it.toOrgAttendance() }
-        }
+        val window = computePageWindow(startRange, endRange, page, pageSize)
+            ?: return flowOf(emptyList())
+        return observeMergedRange(
+            accountId = accountId,
+            startRange = window.startMillis,
+            endRange = window.endMillis
+        ) { it }
     }
 
     override fun getAttendanceRapportByRangePaged(
@@ -130,9 +128,7 @@ internal class AttendanceProviderDefault(
             TAG,
             "$CLASS_NAME|getAttendanceRapportByRangePaged|accountId: $accountId"
         )
-        return MappedPagingSource(
-            accountDataApi.getAttendancesByDateRangePaged(accountId, startRange, endRange)
-        ) { it.toOrgAttendance() }
+        return MonthAttendancePagingSource(accountId, startRange, endRange)
     }
 
     override fun observeAttendanceRapportByRange(
@@ -144,10 +140,7 @@ internal class AttendanceProviderDefault(
             TAG,
             "$CLASS_NAME|observeAttendanceRapportByRange|accountId: $accountId"
         )
-        return accountDataApi.observeAttendancesByDateRange(accountId, startRange, endRange)
-            .map { list ->
-                list.map { it.toOrgAttendance() }
-            }
+        return observeMergedRange(accountId, startRange, endRange) { it }
     }
 
     override suspend fun getAttendanceRapportForDay(
@@ -158,7 +151,15 @@ internal class AttendanceProviderDefault(
             TAG,
             "$CLASS_NAME|getAttendanceRapportForDay|accountId: $accountId, date: $date"
         )
-        return accountDataApi.getAttendanceByDate(accountId, date)?.toOrgAttendance()
+        val record = accountDataApi.getAttendanceByDate(accountId, date)?.toOrgAttendance()
+        if (record != null) return record
+        val configuration = loadCalendarConfiguration()
+        return generateCalendarDays(
+            startRange = date,
+            endRange = date,
+            configuration = configuration,
+            accountId = accountId
+        ).firstOrNull()
     }
 
     override fun observeAttendanceRapportForDay(
@@ -169,8 +170,19 @@ internal class AttendanceProviderDefault(
             TAG,
             "$CLASS_NAME|observeAttendanceRapportForDay|accountId: $accountId, date: $date"
         )
-        return accountDataApi.observeAttendanceByDate(accountId, date)
-            .map { it?.toOrgAttendance() }
+        return combine(
+            accountDataApi.observeAttendanceByDate(accountId, date)
+                .map { it?.toOrgAttendance() },
+            observeCalendarConfiguration()
+        ) { record, configuration ->
+            record
+                ?: generateCalendarDays(
+                    startRange = date,
+                    endRange = date,
+                    configuration = configuration,
+                    accountId = accountId
+                ).firstOrNull()
+        }
     }
 
     override suspend fun getAttendanceStatusCountForRange(
@@ -183,12 +195,8 @@ internal class AttendanceProviderDefault(
             TAG,
             "$CLASS_NAME|getAttendanceStatusCountForRange|accountId: $accountId, status: $attendanceStatus"
         )
-        return accountDataApi.getAttendanceCountByStatusAndDateRange(
-            accountId,
-            attendanceStatus,
-            startRange,
-            endRange
-        )
+        return getMergedRange(accountId, startRange, endRange)
+            .count { it.attendanceStatus == attendanceStatus }
     }
 
     override fun observeAttendanceStatusCountForRange(
@@ -201,11 +209,109 @@ internal class AttendanceProviderDefault(
             TAG,
             "$CLASS_NAME|observeAttendanceStatusCountForRange|accountId: $accountId, status: $attendanceStatus"
         )
-        return accountDataApi.observeAttendancesByDateRange(accountId, startRange, endRange)
-            .map { list ->
-                list.count { it.attendanceStatus == attendanceStatus }
-            }
+        return observeMergedRange(accountId, startRange, endRange) { merged ->
+            merged.count { it.attendanceStatus == attendanceStatus }
+        }
     }
+
+    private suspend fun getMergedRange(
+        accountId: Long,
+        startRange: Long,
+        endRange: Long
+    ): List<OrgAttendance> {
+        val records = accountDataApi.getAttendancesByDateRange(accountId, startRange, endRange)
+            .map { it.toOrgAttendance() }
+        val configuration = loadCalendarConfiguration()
+        return withContext(Dispatchers.Default) {
+            mergeRange(accountId, startRange, endRange, configuration, records)
+        }
+    }
+
+    private fun <T> observeMergedRange(
+        accountId: Long,
+        startRange: Long,
+        endRange: Long,
+        transform: (List<OrgAttendance>) -> T
+    ): Flow<T> = combine(
+        accountDataApi.observeAttendancesByDateRange(accountId, startRange, endRange)
+            .map { list -> list.map { it.toOrgAttendance() } },
+        observeCalendarConfiguration()
+    ) { records, configuration ->
+        records to configuration
+    }.mapLatest { (records, configuration) ->
+        withContext(Dispatchers.Default) {
+            transform(mergeRange(accountId, startRange, endRange, configuration, records))
+        }
+    }
+
+    /**
+     * Window of `pageSize` days for chunked paging, converted to inclusive millis bounds.
+     *
+     * The window is clipped to the requested range: it never starts before the
+     * start day nor ends after the end day. Only this window is queried/generated,
+     * so chunked calls never load the whole range.
+     */
+    private data class PageWindow(
+        val startMillis: Long,
+        val endMillis: Long
+    )
+
+    private fun computePageWindow(
+        startRange: Long,
+        endRange: Long,
+        page: Int,
+        pageSize: Int
+    ): PageWindow? {
+        if (page < 0 || pageSize <= 0) return null
+        val startDayKey = startRange.toDayKey()
+        val endDayKey = endRange.toDayKey()
+        if (endDayKey < startDayKey) return null
+        val windowStartDayKey = startDayKey + page.toLong() * pageSize
+        if (windowStartDayKey > endDayKey) return null
+        val windowEndDayKey = minOf(windowStartDayKey + pageSize - 1L, endDayKey)
+        return PageWindow(
+            startMillis = dayKeyToLocalDayStartMillis(windowStartDayKey),
+            // Exclusive start of the next day minus 1: DST-safe and keeps any
+            // non-midnight timestamp on the last day inside the window.
+            endMillis = dayKeyToLocalDayStartMillis(windowEndDayKey + 1) - 1
+        )
+    }
+
+    private fun mergeRange(
+        accountId: Long,
+        startRange: Long,
+        endRange: Long,
+        configuration: AttendanceConfiguration,
+        records: List<OrgAttendance>
+    ): List<OrgAttendance> {
+        val calendarDays = generateCalendarDays(
+            startRange = startRange,
+            endRange = endRange,
+            configuration = configuration,
+            accountId = accountId
+        )
+        return mergeAttendanceDays(records, calendarDays)
+    }
+
+    private fun observeCalendarConfiguration(): Flow<AttendanceConfiguration> =
+        combine(
+            attendanceSettings.weekendDays.listenToDataChanges(emptySet()),
+            attendanceSettings.staticHolidays.listenToDataChanges(emptyList()),
+            attendanceSettings.dynamicHolidays.listenToDataChanges(emptyMap())
+        ) { weekendDays, staticHolidays, dynamicHolidays ->
+            AttendanceConfiguration(
+                weekendDays = weekendDays,
+                staticHolidays = staticHolidays,
+                dynamicHolidays = dynamicHolidays
+            )
+        }
+
+    private suspend fun loadCalendarConfiguration(): AttendanceConfiguration =
+        AttendanceConfiguration(
+            weekendDays = attendanceSettings.weekendDays.getData(emptySet()),
+            staticHolidays = attendanceSettings.staticHolidays.getData(emptyList()),
+            dynamicHolidays = attendanceSettings.dynamicHolidays.getData(emptyMap())
+        )
 
     private suspend fun getAuthenticatedUserAccountId(): Long? {
         val serverId =
@@ -237,19 +343,6 @@ internal class AttendanceProviderDefault(
             emit(defaultIfNoUser)
         } else {
             emitAll(block(accountId))
-        }
-    }
-
-    override suspend fun getUserAttendanceRapport(): List<OrgAttendance> {
-        LoggerHelper.logger.i(TAG, "$CLASS_NAME|getUserAttendanceRapport")
-        val accountId = getAuthenticatedUserAccountId() ?: return emptyList()
-        return getAttendanceRapportByAccountId(accountId)
-    }
-
-    override fun observeUserAttendanceRapport(): Flow<List<OrgAttendance>> {
-        LoggerHelper.logger.i(TAG, "$CLASS_NAME|observeUserAttendanceRapport")
-        return flowWithUserAccountId(emptyList()) { accountId ->
-            observeAttendanceRapportByAccountId(accountId)
         }
     }
 
@@ -456,6 +549,127 @@ internal class AttendanceProviderDefault(
     override fun observeAttendanceEvents(eventType: String): Flow<OrgEvent> {
         return orgEventListener.observe(eventType)
     }
+
+    /**
+     * Pages the merged attendance report by calendar month.
+     *
+     * Page key = month index relative to the month of `startRange` (`0` = start month).
+     * Each page covers one clipped month window: the DB query and calendar generation
+     * for a page never leave that month nor the requested range.
+     */
+    private inner class MonthAttendancePagingSource(
+        private val accountId: Long,
+        startRange: Long,
+        endRange: Long
+    ) : PagingSource<Int, OrgAttendance>() {
+
+        private val startDayKey = startRange.toDayKey()
+        private val endDayKey = endRange.toDayKey()
+        private val hasValidRange = endDayKey >= startDayKey
+        private val firstMonthAbsolute =
+            if (hasValidRange) dayKeyToAbsoluteMonth(startDayKey) else 0
+        private val lastMonthAbsolute =
+            if (hasValidRange) dayKeyToAbsoluteMonth(endDayKey) else -1
+        private val monthCount =
+            if (hasValidRange) lastMonthAbsolute - firstMonthAbsolute + 1 else 0
+        private val rangeStartMillis =
+            if (hasValidRange) dayKeyToLocalDayStartMillis(startDayKey) else 0L
+        private val rangeEndMillis =
+            if (hasValidRange) dayKeyToLocalDayStartMillis(endDayKey + 1) - 1 else 0L
+
+        private val invalidationScope = CoroutineScope(
+            SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, throwable ->
+                LoggerHelper.logger.e(
+                    throwable,
+                    TAG,
+                    "$CLASS_NAME|MonthAttendancePagingSource|invalidation observer failed"
+                )
+            }
+        )
+        private var observersStarted = false
+
+        init {
+            registerInvalidatedCallback { invalidationScope.cancel() }
+        }
+
+        override suspend fun load(params: LoadParams<Int>): LoadResult<Int, OrgAttendance> {
+            if (invalid) return LoadResult.Invalid()
+            collectorFailureBudget.consumePendingError()?.let { throwable ->
+                return LoadResult.Error(throwable)
+            }
+            if (!hasValidRange) return LoadResult.Page(emptyList(), null, null)
+            val monthKey = params.key ?: 0
+            if (monthKey !in 0 until monthCount) {
+                return LoadResult.Page(emptyList(), null, null)
+            }
+
+            val monthDayKeys = monthDayKeyRange(firstMonthAbsolute + monthKey)
+            val windowStartDayKey = maxOf(monthDayKeys.first, startDayKey)
+            val windowEndDayKey = minOf(monthDayKeys.last, endDayKey)
+            val windowStartMillis = dayKeyToLocalDayStartMillis(windowStartDayKey)
+            val windowEndMillis = dayKeyToLocalDayStartMillis(windowEndDayKey + 1) - 1
+
+            val records = accountDataApi
+                .getAttendancesByDateRange(accountId, windowStartMillis, windowEndMillis)
+                .map { it.toOrgAttendance() }
+            val configuration = loadCalendarConfiguration()
+            startObservingChanges(configuration)
+            val data = mergeRange(accountId, windowStartMillis, windowEndMillis, configuration, records)
+
+            return LoadResult.Page(
+                data = data,
+                prevKey = if (monthKey > 0) monthKey - 1 else null,
+                nextKey = if (monthKey < monthCount - 1) monthKey + 1 else null
+            )
+        }
+
+        override fun getRefreshKey(state: PagingState<Int, OrgAttendance>): Int? {
+            val anchorPosition = state.anchorPosition ?: return null
+            val anchorPage = state.closestPageToPosition(anchorPosition) ?: return null
+            return anchorPage.prevKey?.plus(1) ?: anchorPage.nextKey?.minus(1) ?: 0
+        }
+
+        /**
+         * Invalidates this source when attendance configuration or DB rows in the
+         * range change, so Paging reloads pages with the new data.
+         */
+        private fun startObservingChanges(configuration: AttendanceConfiguration) {
+            if (observersStarted) return
+            observersStarted = true
+
+            invalidationScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                observeCalendarConfiguration()
+                    .distinctUntilChanged()
+                    .dropWhile { it == configuration }
+                    .catch { onCollectorFailure(it) }
+                    .collect { onObservedChange() }
+            }
+            invalidationScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                accountDataApi.observeAttendancesByDateRange(
+                    accountId,
+                    rangeStartMillis,
+                    rangeEndMillis
+                ).drop(1)
+                    .catch { onCollectorFailure(it) }
+                    .collect { onObservedChange() }
+            }
+        }
+
+        private fun onCollectorFailure(throwable: Throwable) {
+            LoggerHelper.logger.e(
+                throwable,
+                TAG,
+                "$CLASS_NAME|MonthAttendancePagingSource|attendance observer failed"
+            )
+            collectorFailureBudget.recordFailure(throwable)
+            invalidate()
+        }
+
+        private fun onObservedChange() {
+            collectorFailureBudget.reset()
+            invalidate()
+        }
+    }
 }
 
 private class UserAttendancePagingSource(
@@ -464,8 +678,12 @@ private class UserAttendancePagingSource(
 ) : PagingSource<Int, OrgAttendance>() {
     private var delegate: PagingSource<Int, OrgAttendance>? = null
 
+    init {
+        registerInvalidatedCallback { delegate?.invalidate() }
+    }
+
     override fun getRefreshKey(state: PagingState<Int, OrgAttendance>): Int? {
-        return null
+        return delegate?.getRefreshKey(state)
     }
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, OrgAttendance> {
@@ -481,34 +699,35 @@ private class UserAttendancePagingSource(
     override val keyReuseSupported: Boolean get() = delegate?.keyReuseSupported ?: false
 }
 
-private class MappedPagingSource<Key : Any, Value : Any, NewValue : Any>(
-    private val originalSource: PagingSource<Key, Value>,
-    private val mapper: (Value) -> NewValue
-) : PagingSource<Key, NewValue>() {
+private const val MILLIS_PER_DAY = 24L * 60L * 60L * 1000L
+private val UTC_TIME_ZONE: TimeZone = TimeZone.getTimeZone("UTC")
 
-    override fun getRefreshKey(state: PagingState<Key, NewValue>): Key? {
-        return null
+/**
+ * Absolute month index (`year * 12 + zero-based month`) of the local day at [dayKey].
+ */
+private fun dayKeyToAbsoluteMonth(dayKey: Long): Int {
+    val calendar = Calendar.getInstance(UTC_TIME_ZONE).apply {
+        clear()
+        timeInMillis = dayKey * MILLIS_PER_DAY
     }
+    return calendar.get(Calendar.YEAR) * 12 + calendar.get(Calendar.MONTH)
+}
 
-    override suspend fun load(params: LoadParams<Key>): LoadResult<Key, NewValue> {
-        return when (val result = originalSource.load(params)) {
-            is LoadResult.Page -> LoadResult.Page(
-                data = result.data.map(mapper),
-                prevKey = result.prevKey,
-                nextKey = result.nextKey,
-                itemsBefore = result.itemsBefore,
-                itemsAfter = result.itemsAfter
-            )
+/**
+ * All day keys belonging to the given absolute month.
+ */
+private fun monthDayKeyRange(absoluteMonth: Int): LongRange {
+    val startDayKey = firstDayKeyOfMonth(absoluteMonth)
+    val nextStartDayKey = firstDayKeyOfMonth(absoluteMonth + 1)
+    return startDayKey..<nextStartDayKey
+}
 
-            is LoadResult.Error -> LoadResult.Error(result.throwable)
-            is LoadResult.Invalid -> LoadResult.Invalid()
-        }
+private fun firstDayKeyOfMonth(absoluteMonth: Int): Long {
+    val year = Math.floorDiv(absoluteMonth, 12)
+    val monthZeroBased = Math.floorMod(absoluteMonth, 12)
+    val utc = Calendar.getInstance(UTC_TIME_ZONE).apply {
+        clear()
+        set(year, monthZeroBased, 1, 0, 0, 0)
     }
-
-    override val jumpingSupported: Boolean get() = originalSource.jumpingSupported
-    override val keyReuseSupported: Boolean get() = originalSource.keyReuseSupported
-
-    init {
-        originalSource.registerInvalidatedCallback { invalidate() }
-    }
+    return Math.floorDiv(utc.timeInMillis, MILLIS_PER_DAY)
 }

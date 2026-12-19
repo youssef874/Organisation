@@ -1,6 +1,5 @@
 package com.example.orgdatabase.internal.dao
 
-import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Query
 import com.example.orgdatabase.internal.BaseDao
@@ -15,18 +14,6 @@ internal interface AttendanceDao : BaseDao<AttendanceEntity> {
 
     @Query("DELETE FROM ${AttendanceEntity.TABLE_NAME} WHERE ${AttendanceEntity.COLUMN_ACCOUNT_ID} = :accountId")
     suspend fun deleteAttendanceByAccountId(accountId: Long)
-
-    @Query("SELECT * FROM ${AttendanceEntity.TABLE_NAME} WHERE ${AttendanceEntity.COLUMN_ACCOUNT_ID} = :accountId")
-    suspend fun getAttendanceByAccountId(accountId: Long): List<AttendanceEntity>
-
-    @Query("SELECT * FROM ${AttendanceEntity.TABLE_NAME} WHERE ${AttendanceEntity.COLUMN_ACCOUNT_ID} = :accountId")
-    fun observeAttendanceByAccountId(accountId: Long): Flow<List<AttendanceEntity>>
-
-    @Query("SELECT * FROM ${AttendanceEntity.TABLE_NAME} WHERE ${AttendanceEntity.COLUMN_ACCOUNT_ID} = :accountId LIMIT :limit OFFSET :offset")
-    suspend fun getAttendanceByAccountIdChunked(accountId: Long, limit: Int, offset: Int): List<AttendanceEntity>
-
-    @Query("SELECT * FROM ${AttendanceEntity.TABLE_NAME} WHERE ${AttendanceEntity.COLUMN_ACCOUNT_ID} = :accountId")
-    fun getAttendanceByAccountIdPaged(accountId: Long): PagingSource<Int, AttendanceEntity>
 
     @Query("SELECT * FROM ${AttendanceEntity.TABLE_NAME} WHERE ${AttendanceEntity.COLUMN_ACCOUNT_ID} = :accountId AND ${AttendanceEntity.COLUMN_DATE} = :date LIMIT 1")
     suspend fun getAttendanceByAccountAndDate(accountId: Long, date: Long): AttendanceEntity?
@@ -43,28 +30,6 @@ internal interface AttendanceDao : BaseDao<AttendanceEntity> {
     @Query("SELECT * FROM ${AttendanceEntity.TABLE_NAME} WHERE ${AttendanceEntity.COLUMN_ACCOUNT_ID} = :accountId AND ${AttendanceEntity.COLUMN_DATE} BETWEEN :startDate AND :endDate")
     fun observeAttendancesByDateRange(accountId: Long, startDate: Long, endDate: Long): Flow<List<AttendanceEntity>>
 
-    @Query("SELECT * FROM ${AttendanceEntity.TABLE_NAME} WHERE ${AttendanceEntity.COLUMN_ACCOUNT_ID} = :accountId AND ${AttendanceEntity.COLUMN_DATE} BETWEEN :startDate AND :endDate LIMIT :limit OFFSET :offset")
-    suspend fun getAttendancesByDateRangeChunked(accountId: Long, startDate: Long, endDate: Long, limit: Int, offset: Int): List<AttendanceEntity>
-
-    @Query("SELECT * FROM ${AttendanceEntity.TABLE_NAME} WHERE ${AttendanceEntity.COLUMN_ACCOUNT_ID} = :accountId AND ${AttendanceEntity.COLUMN_DATE} BETWEEN :startDate AND :endDate LIMIT :limit OFFSET :offset")
-    fun observeAttendancesByDateRangeChunked(accountId: Long, startDate: Long, endDate: Long, limit: Int, offset: Int): Flow<List<AttendanceEntity>>
-
-    @Query("SELECT * FROM ${AttendanceEntity.TABLE_NAME} WHERE ${AttendanceEntity.COLUMN_ACCOUNT_ID} = :accountId AND ${AttendanceEntity.COLUMN_DATE} BETWEEN :startDate AND :endDate")
-    fun getAttendancesByDateRangePaged(accountId: Long, startDate: Long, endDate: Long): PagingSource<Int, AttendanceEntity>
-
     @Query("UPDATE ${AttendanceEntity.TABLE_NAME} SET ${AttendanceEntity.COLUMN_ATTENDANCE_STATUS} = :status, ${AttendanceEntity.COLUMN_REQUESTED_STATUS} = :requestedStatus WHERE ${AttendanceEntity.COLUMN_ACCOUNT_ID} = :accountId AND ${AttendanceEntity.COLUMN_DATE} = :date")
     suspend fun updateAttendanceStatus(accountId: Long, date: Long, status: String, requestedStatus: String? = null): Int
-
-    @Query("""
-        SELECT COUNT(*) FROM ${AttendanceEntity.TABLE_NAME} 
-        WHERE ${AttendanceEntity.COLUMN_ACCOUNT_ID} = :accountId 
-        AND ${AttendanceEntity.COLUMN_ATTENDANCE_STATUS} = :attendanceStatus 
-        AND ${AttendanceEntity.COLUMN_DATE} BETWEEN :startDate AND :endDate
-    """)
-    suspend fun getAttendanceCountByStatusAndDateRange(
-        accountId: Long,
-        attendanceStatus: String,
-        startDate: Long,
-        endDate: Long
-    ): Int
 }

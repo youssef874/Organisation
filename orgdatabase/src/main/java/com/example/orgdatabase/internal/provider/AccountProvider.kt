@@ -98,22 +98,6 @@ interface AccountProvider {
     suspend fun updateAttendanceStatus(accountId: Long, date: Long, @AttendanceStatusType status: String, requestedStatus: String? = null): Boolean
 
     /**
-     * Retrieves all attendance records for a specific account.
-     *
-     * @param accountId The ID of the account.
-     * @return A list of [DBAttendance] records.
-     */
-    suspend fun getAttendancesByAccountId(accountId: Long): List<DBAttendance>
-
-    /**
-     * Observes attendance records for a specific account.
-     *
-     * @param accountId The ID of the account to observe.
-     * @return A [Flow] emitting a list of [DBAttendance] records whenever changes occur.
-     */
-    fun observeAttendancesByAccountId(accountId: Long): Flow<List<DBAttendance>>
-
-    /**
      * Retrieves the attendance record for a specific account on a given date.
      *
      * @param accountId The ID of the account.
@@ -151,23 +135,6 @@ interface AccountProvider {
     suspend fun getAttendancesByDateRange(accountId: Long, startDate: Long, endDate: Long): List<DBAttendance>
 
     /**
-     * Retrieves the count of attendance records for a specific account with a given attendance status within a date range
-     * (e.g., how many days the account was absent or present in the specified range).
-     *
-     * @param accountId The ID of the account.
-     * @param attendanceStatus The attendance status to filter by, restricted to valid values defined in [AttendanceStatusType].
-     * @param startDate The start timestamp/epoch date (inclusive).
-     * @param endDate The end timestamp/epoch date (inclusive).
-     * @return The count of matching attendance records.
-     */
-    suspend fun getAttendanceCountByStatusAndDateRange(
-        accountId: Long,
-        @AttendanceStatusType attendanceStatus: String,
-        startDate: Long,
-        endDate: Long
-    ): Int
-
-    /**
      * Observes attendance records for a specific account within a date range.
      *
      * @param accountId The ID of the account.
@@ -176,58 +143,6 @@ interface AccountProvider {
      * @return A [Flow] emitting a list of [DBAttendance] records within the range whenever changes occur.
      */
     fun observeAttendancesByDateRange(accountId: Long, startDate: Long, endDate: Long): Flow<List<DBAttendance>>
-
-    /**
-     * Retrieves a chunk (page) of attendance records for a specific account within a date range.
-     *
-     * @param accountId The ID of the account.
-     * @param startDate The start timestamp/epoch date (inclusive).
-     * @param endDate The end timestamp/epoch date (inclusive).
-     * @param page The page number (starting from 0).
-     * @param pageSize The number of records per page.
-     * @return A list of [DBAttendance] records for the requested chunk.
-     */
-    suspend fun getAttendancesByDateRangeChunked(accountId: Long, startDate: Long, endDate: Long, page: Int, pageSize: Int): List<DBAttendance>
-
-    /**
-     * Observes a chunk (page) of attendance records for a specific account within a date range.
-     *
-     * @param accountId The ID of the account.
-     * @param startDate The start timestamp/epoch date (inclusive).
-     * @param endDate The end timestamp/epoch date (inclusive).
-     * @param page The page number (starting from 0).
-     * @param pageSize The number of records per page.
-     * @return A [Flow] emitting a list of [DBAttendance] records for the requested chunk whenever changes occur.
-     */
-    fun observeAttendancesByDateRangeChunked(accountId: Long, startDate: Long, endDate: Long, page: Int, pageSize: Int): Flow<List<DBAttendance>>
-
-    /**
-     * Returns a [PagingSource] for paginated access to attendance records for a specific account within a date range.
-     *
-     * @param accountId The ID of the account.
-     * @param startDate The start timestamp/epoch date (inclusive).
-     * @param endDate The end timestamp/epoch date (inclusive).
-     * @return A [PagingSource] providing paged attendance records.
-     */
-    fun getAttendancesByDateRangePaged(accountId: Long, startDate: Long, endDate: Long): PagingSource<Int, DBAttendance>
-
-    /**
-     * Retrieves a chunk (page) of attendance records for a specific account.
-     *
-     * @param accountId The ID of the account.
-     * @param page The page number (starting from 0).
-     * @param pageSize The number of records per page.
-     * @return A list of [DBAttendance] records for the requested chunk.
-     */
-    suspend fun getAttendancesByAccountIdChunked(accountId: Long, page: Int, pageSize: Int): List<DBAttendance>
-
-    /**
-     * Returns a [PagingSource] for paginated access to attendance records for an account.
-     *
-     * @param accountId The ID of the account.
-     * @return A [PagingSource] providing paged attendance records.
-     */
-    fun getAttendancesPaged(accountId: Long): PagingSource<Int, DBAttendance>
 
     /**
      * Retrieves a single account with its details by ID.

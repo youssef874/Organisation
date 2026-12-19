@@ -17,8 +17,10 @@ import androidx.room.PrimaryKey
         )
     ],
     indices = [
-        Index(value = [AttendanceEntity.COLUMN_ACCOUNT_ID]),
-        Index(value = [AttendanceEntity.COLUMN_DATE, AttendanceEntity.COLUMN_ATTENDANCE_STATUS]),
+        Index(
+            value = [AttendanceEntity.COLUMN_ACCOUNT_ID, AttendanceEntity.COLUMN_DATE],
+            unique = true
+        ),
         Index(value = [AttendanceEntity.COLUMN_SERVER_ID], unique = true)
     ]
 )

@@ -19,26 +19,6 @@ object AttendanceApi {
     )
 
     /**
-     * Retrieves all attendance report records for a specific account.
-     *
-     * @param accountId The ID of the account.
-     * @return A list of all [OrgAttendance] records for the account.
-     */
-    suspend fun getAttendanceRapportByAccountId(
-        accountId: Long
-    ): List<OrgAttendance> = provider().getAttendanceRapportByAccountId(accountId)
-
-    /**
-     * Observes all attendance report records for a specific account.
-     *
-     * @param accountId The ID of the account.
-     * @return A [Flow] emitting a list of all [OrgAttendance] records for the account whenever changes occur.
-     */
-    fun observeAttendanceRapportByAccountId(
-        accountId: Long
-    ): Flow<List<OrgAttendance>> = provider().observeAttendanceRapportByAccountId(accountId)
-
-    /**
      * Retrieves attendance report records for a specific account within a date range.
      *
      * @param accountId The ID of the account.
@@ -171,22 +151,6 @@ object AttendanceApi {
         endRange: Long,
         attendanceStatus: @AttendanceStatus String
     ): Flow<Int> = provider().observeAttendanceStatusCountForRange(accountId, startRange, endRange, attendanceStatus)
-
-    /**
-     * Retrieves all attendance report records for the authenticated user.
-     *
-     * @return A list of all [OrgAttendance] records for the authenticated user.
-     */
-    suspend fun getUserAttendanceRapport(): List<OrgAttendance> =
-        provider().getUserAttendanceRapport()
-
-    /**
-     * Observes all attendance report records for the authenticated user.
-     *
-     * @return A [Flow] emitting a list of all [OrgAttendance] records for the authenticated user.
-     */
-    fun observeUserAttendanceRapport(): Flow<List<OrgAttendance>> =
-        provider().observeUserAttendanceRapport()
 
     /**
      * Retrieves attendance report records for the authenticated user within a date range.

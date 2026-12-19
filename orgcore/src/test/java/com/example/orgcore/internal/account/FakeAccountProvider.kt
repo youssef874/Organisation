@@ -112,14 +112,6 @@ open class FakeAccountProvider : AccountProvider {
         return false
     }
 
-    override suspend fun getAttendancesByAccountId(accountId: Long): List<DBAttendance> {
-        return attendanceRecords.filter { it.accountId == accountId }
-    }
-
-    override fun observeAttendancesByAccountId(accountId: Long): Flow<List<DBAttendance>> {
-        return attendanceFlow.map { list -> list.filter { it.accountId == accountId } }
-    }
-
     override suspend fun getAttendanceByDate(accountId: Long, date: Long): DBAttendance? {
         return attendanceRecords.find { it.accountId == accountId && it.date == date }
     }
@@ -137,43 +129,8 @@ open class FakeAccountProvider : AccountProvider {
         return attendanceRecords.filter { it.accountId == accountId && it.date in startDate..endDate }
     }
 
-    override suspend fun getAttendanceCountByStatusAndDateRange(accountId: Long, attendanceStatus: String, startDate: Long, endDate: Long): Int {
-        return attendanceRecords.count { it.accountId == accountId && it.attendanceStatus == attendanceStatus && it.date in startDate..endDate }
-    }
-
     override fun observeAttendancesByDateRange(accountId: Long, startDate: Long, endDate: Long): Flow<List<DBAttendance>> {
         return attendanceFlow.map { list -> list.filter { it.accountId == accountId && it.date in startDate..endDate } }
-    }
-
-    override suspend fun getAttendancesByDateRangeChunked(accountId: Long, startDate: Long, endDate: Long, page: Int, pageSize: Int): List<DBAttendance> {
-        val filtered = getAttendancesByDateRange(accountId, startDate, endDate)
-        val start = page * pageSize
-        if (start >= filtered.size) return emptyList()
-        return filtered.drop(start).take(pageSize)
-    }
-
-    override fun observeAttendancesByDateRangeChunked(accountId: Long, startDate: Long, endDate: Long, page: Int, pageSize: Int): Flow<List<DBAttendance>> {
-        return observeAttendancesByDateRange(accountId, startDate, endDate).map { list ->
-            val start = page * pageSize
-            if (start >= list.size) emptyList() else list.drop(start).take(pageSize)
-        }
-    }
-
-    override fun getAttendancesByDateRangePaged(accountId: Long, startDate: Long, endDate: Long): PagingSource<Int, DBAttendance> {
-        val items = attendanceRecords.filter { it.accountId == accountId && it.date in startDate..endDate }
-        return FakePagingSource(items)
-    }
-
-    override suspend fun getAttendancesByAccountIdChunked(accountId: Long, page: Int, pageSize: Int): List<DBAttendance> {
-        val filtered = getAttendancesByAccountId(accountId)
-        val start = page * pageSize
-        if (start >= filtered.size) return emptyList()
-        return filtered.drop(start).take(pageSize)
-    }
-
-    override fun getAttendancesPaged(accountId: Long): PagingSource<Int, DBAttendance> {
-        val items = attendanceRecords.filter { it.accountId == accountId }
-        return FakePagingSource(items)
     }
 
     override suspend fun getAccountWithDetailsById(accountId: Long): DBAccount? {
